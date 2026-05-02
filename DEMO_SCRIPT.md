@@ -3,125 +3,157 @@
 ## Setup (2 minutes)
 
 1. Open the app at your Replit URL
-2. If the platform is empty, go to **Import Center** and click **Seed Demo Data**
-3. You should see: 25 objects, 29 relationships seeded across a full automotive manufacturing ontology
+2. If the platform is empty, go to **Data Pipeline Center** and click **Initialize with Apex Automotive Data**
+3. You should see: 46 objects, 56 relationships seeded across a full automotive manufacturing ontology
 
 ---
 
-## Demo Flow (~15 minutes)
+## Demo Flow (~18 minutes)
 
-### 1. Dashboard — The Operations Snapshot (2 min)
+### 1. Command Dashboard — The Operations Snapshot (2 min)
 
 **What to show:**
-- Platform Overview cards: Total Objects, Relationships, Critical Objects (5), Recent Actions
-- Top Risks panel — note the critical risk scores: 88, 82, 80
-- Objects by Type breakdown — full coverage across 13 operational categories
+- Platform Overview cards: Total Objects, Relationships, Critical Objects, Recent Actions
+- Top Risks panel — note critical risk scores: 92, 90, 88
+- Objects by Type breakdown — 13 operational categories
 - Recent Activity feed at the bottom
 
 **What to say:**
-> "Every time a manufacturing operation changes state — a risk is flagged, a supplier is linked, a machine goes critical — the entire ontology reflects that change. This is the command view."
+> "Every time a manufacturing operation changes state — a risk is flagged, a supplier is linked, a machine goes critical — the entire ontology reflects that change in real time. This is the command view."
 
 ---
 
 ### 2. Entity Registry — The Full Object Inventory (2 min)
 
 **What to show:**
-- Navigate to **Entity Registry**
-- Filter by Type: "Risk" — shows 3 risks with color-coded status badges
-- Filter by Status: "Critical" — shows 5 critical objects
-- Search for "ArcelorMittal" — click through to open the supplier detail
+- Navigate to **Entity Registry** — note "46 objects in the knowledge graph"
+- Point out the column headers: Name, Type, Status, Priority, Owner, Location, Risk
+- Show that every row has color-coded Status and Priority badges
+- Filter by Type → **Machine** — 5 machines visible instantly
+- Filter by Status → **Critical** — see only critical objects
+- Filter by Priority → **Critical** — surfaces the most urgent items
+- Search for "ArcelorMittal" — the supplier appears immediately
+- Show that tags appear inline under each object name
 
 **What to say:**
-> "Every object in the operation is queryable. You can filter by type, status, or search by name. This replaces the 12-tab spreadsheet your ops team uses today."
+> "Every object in the operation is queryable from a single registry. You can filter by type, status, priority, owner, or search by name. This replaces the 12-tab spreadsheet your ops team uses today."
 
 ---
 
-### 3. Object Detail — The Full Operational Context (3 min)
-
-**What to show (ArcelorMittal NA):**
-- Type badge: Supplier
-- Properties: Country, Tier, Quality Rating (82), On-Time Delivery (78%) — below standard
-- Status badge: Warning
-- Inbound Links: Steel coil supplied by this vendor, door panel depends on it
-- Outbound Links: Connected to purchase order PO-2024-0392
-- Audit trail at the bottom: creation and import actions
-
-**Navigate to Single-Source Steel Supply Risk:**
-- Risk score: 88 — highest in the system
-- Affected objects: ArcelorMittal, AHSS Steel Coil, PO-2024-0392
-- Mitigated by: DEC-2024-047 Dual-Source Steel Qualification decision
-
-**What to say:**
-> "This is the ontology working. A single risk object is connected to a supplier, a material, an order, and a decision — you can trace the entire dependency chain from one screen."
-
----
-
-### 4. Graph Explorer — The Relationship Map (3 min)
+### 3. How to Open a Machine (2 min)
 
 **What to show:**
-- Navigate to **Graph Explorer**
-- Default view shows the full object graph — nodes colored by type, edges labeled by relationship type
-- Click a node (e.g. Body Weld work center) — highlight its connections
-- Filter by Type: "Risk" — shows risk objects and everything they're connected to
-- Use Root Object ID filter: enter the ID of the FANUC robot to see its depth-2 neighborhood
+- From the Entity Registry, filter Type → **Machine**
+- Click **FANUC R-2000iB/165F Welding Robot #1** — opens the detail page
+- Point to the red **DOWN** status banner at the top — it shows the full description immediately
+- Core Properties: Owner = Mike Torres, Location = Body Weld Line, Risk Score = 88
+- Tags: robot, welding, down, critical — the machine is self-describing
 
 **What to say:**
-> "This is the ontology as a graph. Not a static org chart — a live dependency map. Every node is a real database object. Every edge is a real relationship you created or imported."
+> "This is what inspecting a real operational object looks like. Not a database row — full context: who owns it, where it lives, how risky it is, and exactly what's wrong with it right now."
 
 ---
 
-### 5. Risk Review — The Intelligence Layer (2 min)
+### 4. How to See Affected Orders (2 min)
+
+**Still on the FANUC Robot #1 detail page:**
+- Scroll to the right panel → **Operational Context → Orders & Projects**
+- You see **WO-2025-1847 — Body Side Assembly** with a **BLOCKED** badge and risk score 92
+- The relationship label shows **BLOCKS** — the robot is blocking the production order
+- Click the order name → opens WO-2025-1847 detail
+- On the order detail, Operational Context → Machines shows the FANUC robot back as the cause
+
+**What to say:**
+> "The ontology knows that when Robot #1 goes down, it blocks the body weld production order. You didn't calculate that — you modeled the relationship. The impact is immediately visible without a single SQL query or manual report."
+
+---
+
+### 5. How to See Linked Risks (2 min)
+
+**Navigate to the FANUC Robot #1 detail page:**
+- Operational Context → **Risks & Incidents** shows 2 entries:
+  - **Welding Robot Servo Failure Cascade** — Critical, risk score 88
+  - **INC-2025-0012 — Robot #1 Servo Failure** — Active, risk score 85
+- Click **Welding Robot Servo Failure Cascade** — opens the risk detail
+- On the risk: description explains servo failure cascade threatening second robot
+- Custom Properties show: impact 90, probability 65, mitigation plan on order
+- Operational Context on the risk shows the machine, the order, and the work center all linked
+
+**What to say:**
+> "This is a live risk object with quantified impact and probability. It's connected to the machine that caused it, the order it's blocking, and the work center that's affected. One risk, full blast radius — visible in 2 clicks."
+
+---
+
+### 6. How to Explain Ontology Value to an Executive (2 min)
+
+**Navigate to Executive Briefing:**
+- The briefing auto-generates from live database state — no manual writing
+- Shows: risk level, % critical objects, top risks with names and scores
+- Operational alerts list the specific objects at risk with their status
+
+**Then show the graph:**
+- Navigate to **Ontology Graph**
+- The default view shows all 46 objects as colored nodes — each color is an object type
+- Edges are labeled with relationship types
+- Point to the cluster around the FANUC robot — it's the most connected node in the graph
+
+**What to say to an executive:**
+> "Traditional systems store data in silos — the ERP knows about the order, the CMMS knows about the machine, the spreadsheet knows about the risk. This platform knows about all three, and — crucially — the relationships between them. When a servo fails in a robot, we know in seconds which orders are blocked, which customers are affected, and what decisions need to be made. That's what an industrial ontology buys you."
+
+---
+
+### 7. Create a New Object + Link (2 min)
+
+**What to show:**
+- Entity Registry → **New Entity** button (top right)
+- Create a new Risk: name "MCU Chip Shortage Q2" / type: Risk / status: Warning / priority: High / risk score: 65 / tags: supply-chain, chip
+- Save → observe it appears in the registry immediately
+- Click into the new entity's detail page
+- Use the **Trigger Action** panel on the right → select an action type → Create Workflow Action
+- Navigate to **Action Center** — the pending action appears for approval
+
+**What to say:**
+> "You just modeled a new operational risk, added it to the graph, and triggered an approval workflow — in under 60 seconds. That's an ontology action: recorded, traceable, and queryable from day one."
+
+---
+
+### 8. Edit an Existing Entity (1 min)
+
+**What to show:**
+- On any entity detail page, click **Edit** in the top right
+- The form drawer slides in with all fields pre-populated
+- Change the status or add a tag
+- Save — the page reflects the change immediately, no refresh
+
+**What to say:**
+> "Every field is editable inline with a full audit trail. Every change is timestamped and actor-attributed."
+
+---
+
+### 9. Risk Review — The Intelligence Layer (1 min)
 
 **What to show:**
 - Navigate to **Risk Review**
-- High/Medium/Low risk counts at the top
+- High/Medium/Low counts at the top
 - Critical Objects list with scores
-- Bottleneck Analysis: Body Weld and FANUC robot appear as bottlenecks (high link density + critical status)
-- Missing Links panel: any isolated objects or risks with no connections
+- Bottleneck Analysis: Body Weld work center and FANUC robot appear as bottlenecks (high link density + critical status)
 
 **What to say:**
-> "This isn't a risk register you fill in manually. The system computes risk exposure from the ontology — link density, object status, explicit risk scores — and surfaces the bottlenecks automatically."
+> "Risk exposure is computed from the ontology itself — link density, object status, explicit risk scores — the system surfaces bottlenecks automatically. No manual risk register required."
 
 ---
 
-### 6. Create a New Object + Link (2 min)
+### 10. Audit Log & Action Center (1 min)
 
 **What to show:**
-- Go to **Entity Registry** → click **Create Object**
-- Create a new Risk: "Chip Shortage — MCU Supply" / type: Risk / status: Warning / risk score: 70
-- Save it — observe it appears in the registry
-- Go to **Relationships** → Create Link → from the new risk → to a supplier or machine
-- Navigate back to the new risk's detail page — the link appears immediately
+- **Audit Log** — every create, update, link, import logged with timestamp and actor
+- **Action Center** — pending workflow actions awaiting approve/reject
 
 **What to say:**
-> "You just modeled a new operational risk, linked it to the supply chain it affects, and the graph updated in real time. That's an ontology action — recorded, traceable, and queryable."
-
----
-
-### 7. Action Center — The Audit Trail (1 min)
-
-**What to show:**
-- Navigate to **Action Center**
-- Every create, update, link, and import action is logged with timestamp, actor, and description
-- Filter by Action Type: "link" or "create"
-
-**What to say:**
-> "Every action in the system is auditable. You know who changed what, when, and why. This is the foundation for SOX compliance, quality management, and root cause analysis."
-
----
-
-### 8. Import Center (1 min)
-
-**What to show:**
-- Navigate to **Import Center**
-- Show the CSV import form — explain the field mapping
-- Re-seed demo data if you want to reset for another run
-
-**What to say:**
-> "Importing your existing data takes a CSV export from your ERP or spreadsheet. The system maps columns to object fields and ingests everything in seconds."
+> "Every action is auditable. This is the foundation for SOX compliance, quality traceability, and root cause analysis."
 
 ---
 
 ## Closing (30 seconds)
 
-> "What you've seen is a working industrial ontology platform backed by a real database, with real relationships, real risk intelligence, and a complete audit trail. This is the foundation layer — on top of this, you can wire in ERP/MES feeds, run LLM-assisted analysis on the graph, trigger alerts when risk scores cross thresholds, or build custom views for specific operational roles. The data model and API are production-ready."
+> "What you've seen is a working industrial ontology platform backed by a real database, with real relationships, real risk intelligence, and a complete audit trail. The data model and API are production-ready. On top of this foundation, you can wire in ERP and MES feeds, run AI-assisted graph analysis, trigger alerts when risk scores cross thresholds, and build custom role-based views for maintenance, planning, and executive audiences."

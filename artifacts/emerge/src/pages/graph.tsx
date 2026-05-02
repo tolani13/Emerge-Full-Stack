@@ -238,8 +238,11 @@ export default function Graph() {
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
               {types?.map(t => (
-                <SelectItem key={t.key} value={t.key}>
-                  {t.label}
+                <SelectItem key={t.slug} value={t.slug}>
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color ?? "#64748b" }} />
+                    {t.name}
+                  </div>
                 </SelectItem>
               ))}
             </SelectContent>
