@@ -11,6 +11,7 @@ Model every machine, order, supplier, risk, and relationship as a live knowledge
 - **Operational knowledge graph** — 21 entity types and 18 relationship types model your full production environment
 - **Live risk engine** — deterministic rule-based findings across 6 categories (blocked orders, machine downtime, supplier gaps, missing data, unresolved incidents, high-priority risks)
 - **Governance Center** — 19-rule ontology quality scanner detecting duplicates, incomplete records, stale decisions, topology gaps, and low-confidence data; tracks flags and cleanup proposals with full audit trail
+- **Workflow Studio** — configurable operational work queues that turn ontology objects, risk findings, governance flags, and actions into user-facing task inboxes; 8 pre-built templates, live runtime engine, full task lifecycle
 - **Governance layer** — typed workflow actions with maker-checker review and an append-only audit trail
 - **AI-ready layer** — 10 prompt templates, context builder, dry-run preview, and simulated outputs; zero external AI calls
 - **CSV pipeline** — import any entity or relationship from an ERP, MES, or CMMS CSV export
@@ -114,6 +115,7 @@ scripts/              Utility scripts
 | `/entities/:id` | Entity Detail |
 | `/explorer` | Object Explorer (search, filter, compare, export) |
 | `/governance` | Governance Center (scan, flags, proposals) |
+| `/workflow-studio` | Workflow Studio (operational task queues) |
 | `/relationships` | Relationship Manager |
 | `/pipeline` | Data Pipeline Center (CSV import + demo reset) |
 | `/risks` | Risk Review (12 findings across 6 categories) |
@@ -155,6 +157,17 @@ POST /api/governance/flags/:id/assign-owner  Assign owner to flag
 GET  /api/governance/proposals     Cleanup proposal list
 POST /api/governance/proposals     Create cleanup proposal with flag bundle
 PATCH /api/governance/proposals/:id  Update proposal status (approve/reject/complete)
+GET  /api/workflows                 List all workflow definitions (auto-seeds 8 templates)
+POST /api/workflows                 Create a new workflow definition
+GET  /api/workflows/:id             Workflow detail with recent tasks
+PATCH /api/workflows/:id            Update workflow (name/filter/status/owner)
+POST /api/workflows/:id/run         Run workflow — generate deduped tasks from live data
+GET  /api/workflows/:id/tasks       Tasks for a specific workflow
+GET  /api/workflow-tasks            Task inbox (filterable by severity/status/source/owner)
+PATCH /api/workflow-tasks/:id       Update task (status, owner, dueDate)
+POST /api/workflow-tasks/:id/complete  Mark task completed
+POST /api/workflow-tasks/:id/dismiss   Dismiss task
+GET  /api/workflow-tasks/summary    Inbox summary metrics (open/inProgress/severity/source)
 GET  /api/intelligence/templates   Prompt template registry
 GET  /api/intelligence/context/:id Context assembly for entity
 POST /api/intelligence/preview     Dry-run prompt preview

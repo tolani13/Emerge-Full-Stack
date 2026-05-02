@@ -112,7 +112,21 @@ Each finding includes: severity, category, title, trigger reason, affected objec
 - **3 new DB tables**: `governance_flags`, `governance_proposals`, `governance_proposal_items`
 - **12 API endpoints** under `/api/governance`
 
-### 7. Data Pipeline
+### 7. Workflow Studio
+
+- **8 pre-built templates**: Machine Downtime Triage, Blocked Order Review, Supplier Dependency Cleanup, Missing Material Link Cleanup, Risk Escalation Review, Incident Resolution Review, Decision Approval Queue, Governance Cleanup Queue
+- **6 source types**: ontology_objects, risk_findings, governance_flags, actions, incidents, decisions
+- **Runtime engine**: evaluates filter_config_json against live data, creates deduped tasks (no double-counting open tasks for the same record)
+- **Task lifecycle**: open → in_progress → waiting_review → completed / dismissed
+- **Per-task actions**: mark in progress, needs review, assign owner, navigate to source, open graph, create action, complete, dismiss
+- **Inbox summary**: open/in-progress/waiting-review/completed counts, severity breakdown, source type breakdown, filter chips
+- **Workflow Builder**: full form UI with JSON editors for filter config, visible fields, allowed actions, escalation rules
+- **Full audit trail**: every run, task status change, and owner assignment creates an immutable audit event
+- **Dedup logic**: re-running a workflow skips records with an existing open/in_progress/waiting_review task
+- **2 new DB tables**: `workflow_definitions`, `workflow_tasks`
+- **11 API endpoints** under `/api/workflows` and `/api/workflow-tasks`
+
+### 8. Data Pipeline
 
 - CSV entity import: validates, previews, commits
 - CSV relationship import: validates external IDs, previews, commits
@@ -158,3 +172,5 @@ Each finding includes: severity, category, title, trigger reason, affected objec
 6. **Webhook ingestion** — real-time object status updates from machines/SCADA
 7. **Export** — PDF briefing export, graph PNG export
 8. **Governance auto-remediation** — one-click apply for safe fixes (assign owner, add missing tag, archive isolated object)
+9. **Workflow scheduling** — cron-based auto-run for active workflows (currently run on demand)
+10. **Workflow due-date escalation** — auto-escalate overdue tasks based on escalation_rules_json

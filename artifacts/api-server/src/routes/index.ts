@@ -15,6 +15,7 @@ import briefingRouter from "./briefing";
 import intelligenceRouter from "./intelligence";
 import explorerRouter from "./explorer";
 import governanceRouter from "./governance";
+import workflowsRouter, { taskRouter } from "./workflows";
 
 const router: IRouter = Router();
 
@@ -65,5 +66,9 @@ router.use("/explorer", explorerRouter);
 
 // Governance Center
 router.use("/governance", governanceRouter);
+
+// Workflow Studio
+router.use("/workflows", workflowsRouter);
+router.use("/workflow-tasks", taskRouter);
 
 export default router;

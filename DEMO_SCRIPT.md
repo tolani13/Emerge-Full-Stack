@@ -75,7 +75,17 @@
    - Switch to **Proposals** tab → show the draft. Click **Submit for Review** → click **Approve**.
    - "The governance scan just showed you where the knowledge graph is unreliable — before those gaps cause a miss."
 
-7. **Action Center** (`/actions`)
+7. **Workflow Studio** (`/workflow-studio`)
+   - Go to **Templates** tab → show 8 pre-built templates. Click **Run This Workflow** on "Governance Cleanup Queue".
+   - Switch to **Task Inbox** → 34 tasks appear: 3 critical, 1 high, 12 medium, 18 low.
+   - Click the `critical: 3` chip → inbox filters to critical tasks only.
+   - On a governance flag task → click **Assign** → type "Dave Kowalski" → Assign.
+   - Click **In Progress** → status changes to blue "in progress".
+   - Click **Complete** → task disappears from active queue. Completed count increments.
+   - Go to **Audit Log** → show the workflow.run, workflow_task.owner_assigned, workflow_task.status_changed, workflow_task.completed events.
+   - "Every operational task is generated from real ontology state. No manual entry. No stale tickets."
+
+8. **Action Center** (`/actions`)
    - Show completed actions (machine marked down at 06:30, order blocked at 07:15).
    - Show pending: **Approve DEC-001** and **Release PO-2001**.
    - Approve DEC-001. The audit log entry appears immediately.
