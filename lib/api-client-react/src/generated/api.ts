@@ -50,6 +50,8 @@ import type {
   OntologyObject,
   RelationshipImportBody,
   ReviewWorkflowActionBody,
+  RiskFinding,
+  RiskImpact,
   RiskSummary,
   SavedView,
   SuccessResponse,
@@ -1951,6 +1953,168 @@ export function useGetRiskSummary<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetRiskSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Deterministic risk findings grouped by category
+ */
+export const getGetRiskFindingsUrl = () => {
+  return `/api/risks/findings`;
+};
+
+export const getRiskFindings = async (
+  options?: RequestInit,
+): Promise<RiskFinding[]> => {
+  return customFetch<RiskFinding[]>(getGetRiskFindingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRiskFindingsQueryKey = () => {
+  return [`/api/risks/findings`] as const;
+};
+
+export const getGetRiskFindingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRiskFindings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRiskFindings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRiskFindingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRiskFindings>>> = ({
+    signal,
+  }) => getRiskFindings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRiskFindings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRiskFindingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRiskFindings>>
+>;
+export type GetRiskFindingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Deterministic risk findings grouped by category
+ */
+
+export function useGetRiskFindings<
+  TData = Awaited<ReturnType<typeof getRiskFindings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRiskFindings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRiskFindingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Impact analysis for a given object
+ */
+export const getGetRiskImpactUrl = (objectId: number) => {
+  return `/api/risks/impact/${objectId}`;
+};
+
+export const getRiskImpact = async (
+  objectId: number,
+  options?: RequestInit,
+): Promise<RiskImpact> => {
+  return customFetch<RiskImpact>(getGetRiskImpactUrl(objectId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRiskImpactQueryKey = (objectId: number) => {
+  return [`/api/risks/impact/${objectId}`] as const;
+};
+
+export const getGetRiskImpactQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRiskImpact>>,
+  TError = ErrorType<void>,
+>(
+  objectId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRiskImpact>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRiskImpactQueryKey(objectId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRiskImpact>>> = ({
+    signal,
+  }) => getRiskImpact(objectId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!objectId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRiskImpact>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRiskImpactQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRiskImpact>>
+>;
+export type GetRiskImpactQueryError = ErrorType<void>;
+
+/**
+ * @summary Impact analysis for a given object
+ */
+
+export function useGetRiskImpact<
+  TData = Awaited<ReturnType<typeof getRiskImpact>>,
+  TError = ErrorType<void>,
+>(
+  objectId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRiskImpact>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRiskImpactQueryOptions(objectId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

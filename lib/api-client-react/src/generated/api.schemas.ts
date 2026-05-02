@@ -381,6 +381,83 @@ export interface GraphData {
   edges: GraphEdge[];
 }
 
+export type RiskFindingSeverity =
+  (typeof RiskFindingSeverity)[keyof typeof RiskFindingSeverity];
+
+export const RiskFindingSeverity = {
+  critical: "critical",
+  high: "high",
+  medium: "medium",
+  low: "low",
+  informational: "informational",
+} as const;
+
+export interface RiskFinding {
+  id: string;
+  category: string;
+  severity: RiskFindingSeverity;
+  title: string;
+  description: string;
+  recommendedAction: string;
+  confidence: number;
+  detectedAt: string;
+  objectId?: number;
+  objectName?: string;
+  typeKey?: string;
+  affectedObjectIds: number[];
+  affectedObjectNames: string[];
+  triggerReason: string;
+}
+
+export interface RiskImpactObject {
+  id: number;
+  name: string;
+  typeKey: string;
+  status: string;
+  relationship: string;
+}
+
+export type RiskImpactAffectedOrdersItem = {
+  id: number;
+  name: string;
+  status: string;
+};
+
+export type RiskImpactAffectedCustomersItem = {
+  id: number;
+  name: string;
+  status: string;
+};
+
+export type RiskImpactAffectedRisksItem = {
+  id: number;
+  name: string;
+  riskScore: number;
+  priority?: string;
+};
+
+export type RiskImpactGraphSubnetworkEdgesItem = {
+  from: number;
+  to: number;
+  linkTypeSlug: string;
+};
+
+export type RiskImpactGraphSubnetwork = {
+  nodes: number[];
+  edges: RiskImpactGraphSubnetworkEdgesItem[];
+};
+
+export interface RiskImpact {
+  rootObject?: OntologyObject;
+  upstream: RiskImpactObject[];
+  downstream: RiskImpactObject[];
+  affectedOrders: RiskImpactAffectedOrdersItem[];
+  affectedCustomers: RiskImpactAffectedCustomersItem[];
+  affectedRisks: RiskImpactAffectedRisksItem[];
+  suggestedActions: string[];
+  graphSubnetwork: RiskImpactGraphSubnetwork;
+}
+
 export type RiskSummaryRiskByTypeItem = {
   typeKey: string;
   label: string;

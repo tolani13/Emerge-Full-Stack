@@ -512,6 +512,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/RiskSummary"
 
+  /risks/findings:
+    get:
+      operationId: getRiskFindings
+      tags: [risks]
+      summary: Deterministic risk findings grouped by category
+      responses:
+        "200":
+          description: List of risk findings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiskFinding"
+
+  /risks/impact/{objectId}:
+    get:
+      operationId: getRiskImpact
+      tags: [risks]
+      summary: Impact analysis for a given object
+      parameters:
+        - in: path
+          name: objectId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Impact analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskImpact"
+        "404":
+          description: Object not found
+
   /risks/bottlenecks:
     get:
       operationId: getBottlenecks
@@ -1251,6 +1287,154 @@ components:
         label:
           type: string
       required: [id, source, target, linkTypeKey, label]
+
+    RiskFinding:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low, informational]
+        title:
+          type: string
+        description:
+          type: string
+        recommendedAction:
+          type: string
+        confidence:
+          type: integer
+        detectedAt:
+          type: string
+        objectId:
+          type: integer
+        objectName:
+          type: string
+        typeKey:
+          type: string
+        affectedObjectIds:
+          type: array
+          items:
+            type: integer
+        affectedObjectNames:
+          type: array
+          items:
+            type: string
+        triggerReason:
+          type: string
+      required:
+        - id
+        - category
+        - severity
+        - title
+        - description
+        - recommendedAction
+        - confidence
+        - detectedAt
+        - affectedObjectIds
+        - affectedObjectNames
+        - triggerReason
+
+    RiskImpactObject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        typeKey:
+          type: string
+        status:
+          type: string
+        relationship:
+          type: string
+      required: [id, name, typeKey, status, relationship]
+
+    RiskImpact:
+      type: object
+      properties:
+        rootObject:
+          $ref: "#/components/schemas/OntologyObject"
+        upstream:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskImpactObject"
+        downstream:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskImpactObject"
+        affectedOrders:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              status:
+                type: string
+            required: [id, name, status]
+        affectedCustomers:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              status:
+                type: string
+            required: [id, name, status]
+        affectedRisks:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              riskScore:
+                type: integer
+              priority:
+                type: string
+            required: [id, name, riskScore]
+        suggestedActions:
+          type: array
+          items:
+            type: string
+        graphSubnetwork:
+          type: object
+          properties:
+            nodes:
+              type: array
+              items:
+                type: integer
+            edges:
+              type: array
+              items:
+                type: object
+                properties:
+                  from:
+                    type: integer
+                  to:
+                    type: integer
+                  linkTypeSlug:
+                    type: string
+                required: [from, to, linkTypeSlug]
+          required: [nodes, edges]
+      required:
+        - upstream
+        - downstream
+        - affectedOrders
+        - affectedCustomers
+        - affectedRisks
+        - suggestedActions
+        - graphSubnetwork
 
     RiskSummary:
       type: object

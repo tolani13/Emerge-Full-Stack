@@ -1085,6 +1085,132 @@ export const GetRiskSummaryResponse = zod.object({
 });
 
 /**
+ * @summary Deterministic risk findings grouped by category
+ */
+export const GetRiskFindingsResponseItem = zod.object({
+  id: zod.string(),
+  category: zod.string(),
+  severity: zod.enum(["critical", "high", "medium", "low", "informational"]),
+  title: zod.string(),
+  description: zod.string(),
+  recommendedAction: zod.string(),
+  confidence: zod.number(),
+  detectedAt: zod.string(),
+  objectId: zod.number().optional(),
+  objectName: zod.string().optional(),
+  typeKey: zod.string().optional(),
+  affectedObjectIds: zod.array(zod.number()),
+  affectedObjectNames: zod.array(zod.string()),
+  triggerReason: zod.string(),
+});
+export const GetRiskFindingsResponse = zod.array(GetRiskFindingsResponseItem);
+
+/**
+ * @summary Impact analysis for a given object
+ */
+export const GetRiskImpactParams = zod.object({
+  objectId: zod.coerce.number(),
+});
+
+export const GetRiskImpactResponse = zod.object({
+  rootObject: zod
+    .object({
+      id: zod.number(),
+      objectTypeId: zod.number(),
+      typeKey: zod
+        .string()
+        .describe("Slug of the object type (denormalized for convenience)"),
+      typeLabel: zod.string().optional(),
+      typeColor: zod.string().optional(),
+      typeIcon: zod.string().optional(),
+      externalId: zod.string().optional(),
+      name: zod.string(),
+      description: zod.string().optional(),
+      status: zod.enum([
+        "active",
+        "inactive",
+        "blocked",
+        "warning",
+        "down",
+        "delayed",
+        "complete",
+        "draft",
+        "unknown",
+      ]),
+      lifecycleState: zod.enum([
+        "proposed",
+        "approved",
+        "active",
+        "deprecated",
+        "archived",
+      ]),
+      priority: zod.string().optional(),
+      owner: zod.string().optional(),
+      location: zod.string().optional(),
+      sourceSystem: zod.string().optional(),
+      confidenceScore: zod.number(),
+      riskScore: zod.number(),
+      linkCount: zod.number(),
+      propertiesJson: zod.record(zod.string(), zod.unknown()),
+      tagsJson: zod.array(zod.string()),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    })
+    .optional(),
+  upstream: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      typeKey: zod.string(),
+      status: zod.string(),
+      relationship: zod.string(),
+    }),
+  ),
+  downstream: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      typeKey: zod.string(),
+      status: zod.string(),
+      relationship: zod.string(),
+    }),
+  ),
+  affectedOrders: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      status: zod.string(),
+    }),
+  ),
+  affectedCustomers: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      status: zod.string(),
+    }),
+  ),
+  affectedRisks: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      riskScore: zod.number(),
+      priority: zod.string().optional(),
+    }),
+  ),
+  suggestedActions: zod.array(zod.string()),
+  graphSubnetwork: zod.object({
+    nodes: zod.array(zod.number()),
+    edges: zod.array(
+      zod.object({
+        from: zod.number(),
+        to: zod.number(),
+        linkTypeSlug: zod.string(),
+      }),
+    ),
+  }),
+});
+
+/**
  * @summary Operational bottleneck detection
  */
 export const GetBottlenecksResponseItem = zod.object({

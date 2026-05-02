@@ -213,24 +213,86 @@
 
 ---
 
-### 13. Risk Review — The Intelligence Layer (1 min)
+### 13. Risk Review — Full Intelligence Layer (3 min)
 
 **What to show:**
 - Navigate to **Risk Review**
-- High/Medium/Low counts at the top
-- Critical Objects list with scores
-- Bottleneck Analysis: Body Weld work center and FANUC robot appear as bottlenecks (high link density + critical status)
+- Summary bar at top: 3 CRITICAL · 5 HIGH · 4 MEDIUM · 0 LOW
+- 10 categories of findings appear grouped — each one computed from live graph data
+- Click on "Blocked Orders" heading to expand/collapse it
 
 **What to say:**
-> "Risk exposure is computed from the ontology itself — link density, object status, explicit risk scores — the system surfaces bottlenecks automatically. No manual risk register required."
+> "This is deterministic operational intelligence. Every single finding was produced by an explicit rule that you can read, verify, and audit. No black box. No AI guesswork. The system evaluated 10 rule categories across every object and link in the ontology."
 
 ---
 
-### 10. Audit Log & Action Center (1 min)
+#### 13a. How to Show a Machine Problem Affects Customer Orders (Executive Scenario)
+
+**What to show:**
+1. In Risk Review, find the **Machine Downtime Impact** category — click to expand
+2. Click the **FANUC R-2000iB/165F Welding Robot #1** finding to expand it
+3. Read the description aloud: "Machine is offline. No active orders directly impacted, but capacity is reduced. Work center: Body Weld Line."
+4. Click **"Impact Analysis"** button → the Impact Drawer opens
+5. Point to **Root Object**: FANUC welding robot, status DOWN, risk score 88
+6. Point to **Upstream Dependencies** — shows the work center that depends on this machine
+7. Point to **Downstream Dependents** — shows what this machine produces/routes to
+8. If affected orders or customers are shown, click their names to navigate to them
+9. Point to **Recommended Actions**: "Restore machine — initiate maintenance work order", "Review routing — check if work can move to backup machine"
+10. Click **"Create Action"** next to "Restore machine" — a workflow action is created instantly
+11. Navigate to **Action Center** — the new action appears at the top, ready for approval
+
+**What to say:**
+> "A maintenance tech marks a machine as DOWN in the source system. Immediately, the ontology traces the impact path: which work center is affected, which production orders are at risk, and which customers could miss their delivery windows. The system doesn't just store data — it reasons about operational consequences. An executive can see within seconds that a welding robot failure has a path to a customer SLA breach — without reading a single status report."
+
+---
+
+#### 13b. How to Show Missing Supplier Links (Executive Scenario)
+
+**What to show:**
+1. In Risk Review, find the **Supplier Dependency Gaps** category — note "2 HIGH" badge
+2. Click to expand — two findings appear: "No Supplier Linked: E-coat Primer" and "No Supplier Linked: Weld Gun Electrode Cap Set"
+3. Expand the **E-coat Primer** finding
+4. Read the description: "E-coat Primer (material) has no supplier relationship."
+5. Click **"Impact Analysis"** → drawer opens
+6. Point to **Recommended Actions**: "Add missing supplier link — connect to an approved supplier"
+7. Click "View Entity" → goes to E-coat Primer detail page — note the complete lack of supplier links in the relationship panel
+8. Go back to Risk Review → expand **Missing Material Links** category
+9. Show the "Part Has No Bill of Materials" findings — parts with no material connections in the ontology
+10. Contrast: this is data that simply cannot be surfaced in a flat spreadsheet — you'd need to cross-reference 3 tabs manually
+
+**What to say:**
+> "The ontology detected that two materials — E-coat Primer and the Weld Gun Electrode Cap Set — have no approved supplier relationship in the system. A procurement analyst looking at a purchase order list wouldn't see this. But a graph traversal in the ontology finds it immediately: object of type 'material', zero links to any object of type 'supplier'. This is a structural supply chain vulnerability. Now compare this to 'Missing Material Links' — parts that exist in the system but have no Bill of Materials at all. These are gaps that a flat ERP report simply cannot show you."
+
+---
+
+#### 13c. Why Ontology Beats a Flat Spreadsheet (Executive Scenario)
+
+**What to show:**
+1. Navigate to the **Ontology Graph** (/graph) — let it render the full node web
+2. Count the visible node types — machines, suppliers, risks, orders, materials all in one canvas
+3. Click on **FANUC Welding Robot** node → the impact focus mode activates
+4. Observe: the rest of the graph dims. Only the robot and its directly connected objects remain lit.
+5. Say: "In a spreadsheet, these are 5 different tabs. Here they're a single connected canvas."
+6. Navigate to **Entity Registry** → filter Type = Risk
+7. Point out 5 risk objects visible — each with a risk score, priority, status
+8. Say: "Now in a spreadsheet, these risks would be a separate file. How would you know which risk connects to which customer order?"
+9. Click on the highest-risk Risk object → open the detail page
+10. In the Links panel, point to: the risk is connected to a production order, which connects to a customer
+11. Say: "Three hops. Machine → Order → Customer. The ontology traverses them automatically."
+12. Return to Risk Review → point to the **Unresolved Incidents** section
+13. Say: "The system knows an incident is open AND that it's connected to active operations. A spreadsheet would require you to manually join three tables to discover this."
+
+**What to say:**
+> "A spreadsheet is a container for facts. An ontology is a container for relationships. Facts alone don't tell you what's at risk — the relationships do. When a machine fails, the question an executive actually needs answered is: what does this break? A spreadsheet cannot answer that without hours of manual cross-referencing. The Emergent Chaos Foundry answers it in milliseconds — because the answer is already encoded in the graph."
+
+---
+
+### 14. Audit Log & Action Center (1 min)
 
 **What to show:**
 - **Audit Log** — every create, update, link, import logged with timestamp and actor
 - **Action Center** — pending workflow actions awaiting approve/reject
+- Note the action created in step 13a now appears here for review
 
 **What to say:**
 > "Every action is auditable. This is the foundation for SOX compliance, quality traceability, and root cause analysis."
