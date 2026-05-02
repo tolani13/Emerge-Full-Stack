@@ -1,0 +1,84 @@
+Build the Relationship Manager and Ontology Graph.
+
+Goal:
+Make the ontology visually and operationally understandable.
+
+Relationship Manager page:
+- Fetch link types and links.
+- Show relationship table with:
+  - from object
+  - relationship type
+  - to object
+  - strength
+  - confidence score
+  - source system
+  - description
+  - created date
+- Add filters:
+  - relationship type
+  - from object type
+  - to object type
+  - confidence threshold
+  - search
+- Add create relationship form.
+- Add edit relationship form.
+- Add delete relationship function.
+
+Create relationship form:
+Fields:
+- from object
+- relationship type
+- to object
+- strength
+- confidence score
+- source system
+- description
+- properties
+
+Validation:
+- Do not allow relationships where from/to objects are missing.
+- Warn if relationship direction seems suspicious.
+- Warn if confidence score is low.
+- Prevent duplicate exact relationships unless explicitly allowed.
+
+Ontology Graph page:
+Use a graph visualization library suitable for Replit.
+
+Graph requirements:
+- Fetch /api/ontology/graph.
+- Show nodes and edges.
+- Color nodes by object type.
+- Shape or border nodes by status.
+- Highlight blocked, down, warning, delayed, and high-priority risk nodes.
+- Clicking a node opens detail drawer.
+- Clicking an edge shows relationship details.
+- Add filters:
+  - object type
+  - status
+  - risk-only
+  - root object
+  - depth
+- Add graph legend.
+- Add reset view button.
+- Add “focus on impact” mode.
+
+Focus on impact mode:
+When a user selects a node, show:
+- upstream dependencies
+- downstream affected objects
+- active risks
+- related orders
+- bottleneck warnings
+
+Graph should not be decorative.
+It must help answer:
+- What depends on this?
+- What does this depend on?
+- What breaks if this fails?
+- What orders/customers are affected?
+- Where are missing relationships?
+
+Update DEMO_SCRIPT.md with:
+- A graph demo starting from a down machine
+- A graph demo starting from a production order
+- A graph demo showing a missing supplier dependency

@@ -130,7 +130,90 @@
 
 ---
 
-### 9. Risk Review — The Intelligence Layer (1 min)
+### 9. Graph Demo — Starting from a Down Machine (2 min)
+
+**What to show:**
+- Navigate to **Ontology Graph**
+- The full graph loads with 46 nodes and 56 edges, colored by object type
+- Filter by Type → **Machine** → the graph dims all non-machine nodes; only machines are visible with their direct connections
+- Clear the type filter → return to full graph
+- Filter by Status → **Down** → a single large node remains: the FANUC R-2000iB robot
+- Click the robot node → the detail panel slides in on the right:
+  - Status: DOWN · Risk Score: 88 (red ring around node)
+  - "Focus on Impact" button → click it
+  - The graph dims everything except the robot and its directly connected nodes
+  - You can see: Body Weld Line, Welding Robot Servo Failure (risk), INC-2025-0012 (incident), WO-2025-1847 (blocked order)
+  - Panel shows: Active Risks (2), Orders Affected (1), Depends On / Affects counts
+- Click "Open Full Entity Detail" → navigates to the machine detail page
+
+**What to say:**
+> "I've just filtered the entire manufacturing ontology to a single downed machine and shown you — in two clicks — every object it's blocking. That's the difference between an ontology and a spreadsheet. The robot is the root cause. The graph shows you the full impact radius without a single manual lookup."
+
+---
+
+### 10. Graph Demo — Starting from a Production Order (2 min)
+
+**What to show:**
+- Navigate to **Ontology Graph**
+- Clear all filters → full graph view
+- Scroll and hover over nodes — notice edge labels appear: "Blocks", "Routes Through", "Produces", "Supplies To"
+- Find **WO-2025-1847** (the large blocked production order node — orange/red border, typically in the center cluster)
+- Click it → detail panel shows:
+  - Status: BLOCKED · Risk Score: 92
+  - Operational Context: Machines Affected (the robot blocking it), Risks linked to it
+  - "Focus on Impact" → dims all non-connected nodes
+  - Upstream dependencies: Body Weld Line, FANUC Robot #1
+  - Downstream: the order is a leaf — nothing depends on it yet (missing link opportunity)
+- Point out the red dashed ring — high risk indicator ≥70
+
+**What to say:**
+> "A production order with risk score 92 and status Blocked. The graph tells you immediately what's blocking it upstream — a work center running at 94% utilization with a downed robot. And it shows you there are no downstream links yet — meaning whoever is waiting on this order hasn't been modeled yet. That's a missing link the graph is surfacing for you."
+
+---
+
+### 11. Graph Demo — Missing Supplier Dependency (2 min)
+
+**What to show:**
+- Navigate to **Ontology Graph**
+- Click **Risk Focus** toggle → graph filters to risk objects and high-risk nodes (≥60 risk score)
+- Remaining nodes: FANUC robot, production orders, risks, the steel supply risk
+- Click **Single-Source Steel Supply** risk node → detail panel:
+  - Status: Critical · Risk Score: 90 · Priority: Critical
+  - Active Risks: the risk itself
+  - Depends On: ArcelorMittal NA (the sole supplier)
+  - Affects: AHSS 780 Steel Coil, Body Side Assembly WO
+- Navigate to the Relationship Manager (quick nav link in panel)
+- In the Relationship Manager, filter By From Type → **Supplier** → shows only 2 outbound supplier links
+- Search "ArcelorMittal" → you see it has exactly 1 outbound link: supplies steel to Apex Automotive
+- Point out: **no backup supplier relationship exists** — the second source qualification (DEC-2025-003) is a Decision object, not a new supplier link
+- Go back to the graph, navigate to ArcelorMittal node → Affects section shows the steel coil and the welding order
+
+**What to say:**
+> "The graph surfaced a structural vulnerability in the supply chain: a single supplier, ArcelorMittal, is the only source for a critical material. The decision to dual-source exists as a document — but the second supplier isn't in the ontology yet. That's the power of a connected knowledge graph. It doesn't just tell you what you know — it shows you what's missing."
+
+---
+
+### 12. Relationship Manager — Creating and Validating Links (1 min)
+
+**What to show:**
+- Navigate to **Relationship Manager** → "56 relationships · 56 matching"
+- Filter by Rel Type → **risks** → shows all risk relationships
+- Filter by From Type → **Machine** → see machine-originated links
+- Click **New Relationship**:
+  - From Object: type "ArcelorMittal" → select it
+  - Relationship Type: **supplies_to**
+  - To Object: type "Monterrey" → select the Monterrey supplier (for demo — flagging a suspicious direction)
+  - Notice the warning: "This link type expects a different object type as the source"
+  - Change To Object to a material → warning clears
+  - Show Confidence set to 40 → yellow warning badge appears: "Low confidence — consider reviewing"
+  - Cancel (don't save — keep demo data clean)
+
+**What to say:**
+> "The system validates the relationship before you save it. It checks for duplicate links, type mismatches, and low-confidence claims. You're not just creating connections — you're creating auditable, validated knowledge."
+
+---
+
+### 13. Risk Review — The Intelligence Layer (1 min)
 
 **What to show:**
 - Navigate to **Risk Review**
