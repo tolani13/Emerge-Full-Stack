@@ -559,6 +559,80 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImportResult"
 
+  /import/entities:
+    post:
+      operationId: importEntities
+      tags: [import]
+      summary: Import entities from CSV with preview and commit modes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntityImportBody"
+      responses:
+        "200":
+          description: Preview or commit result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreviewResult"
+
+  /import/relationships:
+    post:
+      operationId: importRelationships
+      tags: [import]
+      summary: Import relationships from CSV with preview and commit modes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RelationshipImportBody"
+      responses:
+        "200":
+          description: Preview or commit result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreviewResult"
+
+  /import/history:
+    get:
+      operationId: listImportHistory
+      tags: [import]
+      summary: List all import records
+      responses:
+        "200":
+          description: Import history list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImportRecord"
+
+  /import/{id}/rows:
+    get:
+      operationId: getImportRows
+      tags: [import]
+      summary: Get row-level detail for an import
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Import row detail
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImportRow"
+
   /saved-views:
     get:
       operationId: listSavedViews
