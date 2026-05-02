@@ -24,7 +24,7 @@ Industrial Ontology Operating System for manufacturing operations. Models a real
 - `/entities/:id` — Object Detail: full object view, inbound/outbound links, audit trail
 - `/graph` — Ontology Graph: interactive force-directed graph of all relationships
 - `/relationships` — Relationship Manager: create and delete typed links between objects
-- `/pipeline` — Data Pipeline Center: CSV bulk import, demo seed button, format reference
+- `/pipeline` — Data Pipeline Center: 5-tab page: Overview, Entity Import, Relationship Import, History, Templates
 - `/risks` — Risk Review: critical objects, risk-by-type, missing-link gap detection
 - `/actions` — Action Center: workflow actions with Approve/Reject, action type registry
 - `/briefing` — Executive Briefing: deterministic situation summary from live DB state
@@ -80,7 +80,11 @@ All routes under `/api/`:
 - `GET /risks/bottlenecks` — Objects with highest link degree
 - `GET /risks/impact/:objectId` — Impact analysis for a given object
 - `GET /ontology/:typeKey` — All objects of a given type with their links
-- `POST /import/csv` — CSV import (creates import job + rows)
+- `POST /import/entities` — Entity CSV import with preview/commit modes, full validation
+- `POST /import/relationships` — Relationship CSV import with preview/commit modes
+- `GET /import/history` — List all import records (desc order)
+- `GET /import/:id/rows` — Row-level detail for a specific import
+- `POST /import/csv` — Legacy CSV import (kept for backward compat)
 - `POST /import/seed` — Seed full automotive manufacturing demo scenario
 - `GET/POST /saved-views` — List / create saved views
 - `GET/DELETE /saved-views/:id` — Single saved view CRUD

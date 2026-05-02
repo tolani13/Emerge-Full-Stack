@@ -1390,3 +1390,111 @@ components:
           additionalProperties: true
           default: {}
       required: [name, viewType]
+
+    EntityImportBody:
+      type: object
+      properties:
+        csvData:
+          type: string
+        preview:
+          type: boolean
+          default: true
+      required: [csvData]
+
+    RelationshipImportBody:
+      type: object
+      properties:
+        csvData:
+          type: string
+        preview:
+          type: boolean
+          default: true
+      required: [csvData]
+
+    ImportPreviewRow:
+      type: object
+      properties:
+        rowNumber:
+          type: integer
+        status:
+          type: string
+        summary:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+        data:
+          type: object
+          additionalProperties: true
+      required: [rowNumber, status, summary, errors]
+
+    ImportPreviewResult:
+      type: object
+      properties:
+        preview:
+          type: boolean
+        totalRows:
+          type: integer
+        validCount:
+          type: integer
+        invalidCount:
+          type: integer
+        message:
+          type: string
+        importId:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportPreviewRow"
+      required: [preview, totalRows, validCount, invalidCount, message]
+
+    ImportRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        importType:
+          type: string
+        filename:
+          type: string
+        status:
+          type: string
+        rowsReceived:
+          type: integer
+        rowsValid:
+          type: integer
+        rowsInvalid:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+      required: [id, importType, status, rowsReceived, rowsValid, rowsInvalid, createdAt]
+
+    ImportRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        importId:
+          type: integer
+        rowNumber:
+          type: integer
+        status:
+          type: string
+        rawJson:
+          type: object
+          additionalProperties: true
+        normalizedJson:
+          type: object
+          additionalProperties: true
+        errorMessage:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, importId, rowNumber, status, createdAt]

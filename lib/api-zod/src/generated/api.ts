@@ -1128,6 +1128,103 @@ export const SeedDemoDataResponse = zod.object({
 });
 
 /**
+ * @summary Import entities from CSV with preview and commit modes
+ */
+export const importEntitiesBodyPreviewDefault = true;
+
+export const ImportEntitiesBody = zod.object({
+  csvData: zod.string(),
+  preview: zod.boolean().default(importEntitiesBodyPreviewDefault),
+});
+
+export const ImportEntitiesResponse = zod.object({
+  preview: zod.boolean(),
+  totalRows: zod.number(),
+  validCount: zod.number(),
+  invalidCount: zod.number(),
+  message: zod.string(),
+  importId: zod.number().optional(),
+  rows: zod
+    .array(
+      zod.object({
+        rowNumber: zod.number(),
+        status: zod.string(),
+        summary: zod.string(),
+        errors: zod.array(zod.string()),
+        data: zod.record(zod.string(), zod.unknown()).optional(),
+      }),
+    )
+    .optional(),
+});
+
+/**
+ * @summary Import relationships from CSV with preview and commit modes
+ */
+export const importRelationshipsBodyPreviewDefault = true;
+
+export const ImportRelationshipsBody = zod.object({
+  csvData: zod.string(),
+  preview: zod.boolean().default(importRelationshipsBodyPreviewDefault),
+});
+
+export const ImportRelationshipsResponse = zod.object({
+  preview: zod.boolean(),
+  totalRows: zod.number(),
+  validCount: zod.number(),
+  invalidCount: zod.number(),
+  message: zod.string(),
+  importId: zod.number().optional(),
+  rows: zod
+    .array(
+      zod.object({
+        rowNumber: zod.number(),
+        status: zod.string(),
+        summary: zod.string(),
+        errors: zod.array(zod.string()),
+        data: zod.record(zod.string(), zod.unknown()).optional(),
+      }),
+    )
+    .optional(),
+});
+
+/**
+ * @summary List all import records
+ */
+export const ListImportHistoryResponseItem = zod.object({
+  id: zod.number(),
+  importType: zod.string(),
+  filename: zod.string().optional(),
+  status: zod.string(),
+  rowsReceived: zod.number(),
+  rowsValid: zod.number(),
+  rowsInvalid: zod.number(),
+  createdAt: zod.coerce.date(),
+  completedAt: zod.coerce.date().optional(),
+});
+export const ListImportHistoryResponse = zod.array(
+  ListImportHistoryResponseItem,
+);
+
+/**
+ * @summary Get row-level detail for an import
+ */
+export const GetImportRowsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetImportRowsResponseItem = zod.object({
+  id: zod.number(),
+  importId: zod.number(),
+  rowNumber: zod.number(),
+  status: zod.string(),
+  rawJson: zod.record(zod.string(), zod.unknown()).optional(),
+  normalizedJson: zod.record(zod.string(), zod.unknown()).optional(),
+  errorMessage: zod.string().optional(),
+  createdAt: zod.coerce.date(),
+});
+export const GetImportRowsResponse = zod.array(GetImportRowsResponseItem);
+
+/**
  * @summary List saved views
  */
 export const ListSavedViewsResponseItem = zod.object({

@@ -27,12 +27,16 @@ import type {
   CreateWorkflowActionBody,
   CsvImportBody,
   DashboardStats,
+  EntityImportBody,
   ErrorResponse,
   GetGraphDataParams,
   GetRecentActivityParams,
   GraphData,
   HealthStatus,
+  ImportPreviewResult,
+  ImportRecord,
   ImportResult,
+  ImportRow,
   LinkType,
   ListActionsParams,
   ListAuditEventsParams,
@@ -44,6 +48,7 @@ import type {
   ObjectType,
   OntologyLink,
   OntologyObject,
+  RelationshipImportBody,
   ReviewWorkflowActionBody,
   RiskSummary,
   SavedView,
@@ -2195,6 +2200,340 @@ export const useSeedDemoData = <
 > => {
   return useMutation(getSeedDemoDataMutationOptions(options));
 };
+
+/**
+ * @summary Import entities from CSV with preview and commit modes
+ */
+export const getImportEntitiesUrl = () => {
+  return `/api/import/entities`;
+};
+
+export const importEntities = async (
+  entityImportBody: EntityImportBody,
+  options?: RequestInit,
+): Promise<ImportPreviewResult> => {
+  return customFetch<ImportPreviewResult>(getImportEntitiesUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(entityImportBody),
+  });
+};
+
+export const getImportEntitiesMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importEntities>>,
+    TError,
+    { data: BodyType<EntityImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importEntities>>,
+  TError,
+  { data: BodyType<EntityImportBody> },
+  TContext
+> => {
+  const mutationKey = ["importEntities"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importEntities>>,
+    { data: BodyType<EntityImportBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importEntities(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportEntitiesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importEntities>>
+>;
+export type ImportEntitiesMutationBody = BodyType<EntityImportBody>;
+export type ImportEntitiesMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Import entities from CSV with preview and commit modes
+ */
+export const useImportEntities = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importEntities>>,
+    TError,
+    { data: BodyType<EntityImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importEntities>>,
+  TError,
+  { data: BodyType<EntityImportBody> },
+  TContext
+> => {
+  return useMutation(getImportEntitiesMutationOptions(options));
+};
+
+/**
+ * @summary Import relationships from CSV with preview and commit modes
+ */
+export const getImportRelationshipsUrl = () => {
+  return `/api/import/relationships`;
+};
+
+export const importRelationships = async (
+  relationshipImportBody: RelationshipImportBody,
+  options?: RequestInit,
+): Promise<ImportPreviewResult> => {
+  return customFetch<ImportPreviewResult>(getImportRelationshipsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(relationshipImportBody),
+  });
+};
+
+export const getImportRelationshipsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importRelationships>>,
+    TError,
+    { data: BodyType<RelationshipImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importRelationships>>,
+  TError,
+  { data: BodyType<RelationshipImportBody> },
+  TContext
+> => {
+  const mutationKey = ["importRelationships"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importRelationships>>,
+    { data: BodyType<RelationshipImportBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importRelationships(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportRelationshipsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importRelationships>>
+>;
+export type ImportRelationshipsMutationBody = BodyType<RelationshipImportBody>;
+export type ImportRelationshipsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Import relationships from CSV with preview and commit modes
+ */
+export const useImportRelationships = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importRelationships>>,
+    TError,
+    { data: BodyType<RelationshipImportBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importRelationships>>,
+  TError,
+  { data: BodyType<RelationshipImportBody> },
+  TContext
+> => {
+  return useMutation(getImportRelationshipsMutationOptions(options));
+};
+
+/**
+ * @summary List all import records
+ */
+export const getListImportHistoryUrl = () => {
+  return `/api/import/history`;
+};
+
+export const listImportHistory = async (
+  options?: RequestInit,
+): Promise<ImportRecord[]> => {
+  return customFetch<ImportRecord[]>(getListImportHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListImportHistoryQueryKey = () => {
+  return [`/api/import/history`] as const;
+};
+
+export const getListImportHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listImportHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listImportHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListImportHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listImportHistory>>
+  > = ({ signal }) => listImportHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listImportHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListImportHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listImportHistory>>
+>;
+export type ListImportHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all import records
+ */
+
+export function useListImportHistory<
+  TData = Awaited<ReturnType<typeof listImportHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listImportHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListImportHistoryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get row-level detail for an import
+ */
+export const getGetImportRowsUrl = (id: number) => {
+  return `/api/import/${id}/rows`;
+};
+
+export const getImportRows = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ImportRow[]> => {
+  return customFetch<ImportRow[]>(getGetImportRowsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetImportRowsQueryKey = (id: number) => {
+  return [`/api/import/${id}/rows`] as const;
+};
+
+export const getGetImportRowsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getImportRows>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getImportRows>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetImportRowsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getImportRows>>> = ({
+    signal,
+  }) => getImportRows(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getImportRows>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetImportRowsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getImportRows>>
+>;
+export type GetImportRowsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get row-level detail for an import
+ */
+
+export function useGetImportRows<
+  TData = Awaited<ReturnType<typeof getImportRows>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getImportRows>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetImportRowsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List saved views

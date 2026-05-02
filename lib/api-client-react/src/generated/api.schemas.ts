@@ -452,6 +452,63 @@ export interface CreateSavedViewBody {
   configJson?: CreateSavedViewBodyConfigJson;
 }
 
+export interface EntityImportBody {
+  csvData: string;
+  preview?: boolean;
+}
+
+export interface RelationshipImportBody {
+  csvData: string;
+  preview?: boolean;
+}
+
+export type ImportPreviewRowData = { [key: string]: unknown };
+
+export interface ImportPreviewRow {
+  rowNumber: number;
+  status: string;
+  summary: string;
+  errors: string[];
+  data?: ImportPreviewRowData;
+}
+
+export interface ImportPreviewResult {
+  preview: boolean;
+  totalRows: number;
+  validCount: number;
+  invalidCount: number;
+  message: string;
+  importId?: number;
+  rows?: ImportPreviewRow[];
+}
+
+export interface ImportRecord {
+  id: number;
+  importType: string;
+  filename?: string;
+  status: string;
+  rowsReceived: number;
+  rowsValid: number;
+  rowsInvalid: number;
+  createdAt: string;
+  completedAt?: string;
+}
+
+export type ImportRowRawJson = { [key: string]: unknown };
+
+export type ImportRowNormalizedJson = { [key: string]: unknown };
+
+export interface ImportRow {
+  id: number;
+  importId: number;
+  rowNumber: number;
+  status: string;
+  rawJson?: ImportRowRawJson;
+  normalizedJson?: ImportRowNormalizedJson;
+  errorMessage?: string;
+  createdAt: string;
+}
+
 export type ListObjectsParams = {
   /**
    * Filter by object type slug
