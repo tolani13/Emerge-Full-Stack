@@ -31,6 +31,7 @@ import type {
   ErrorResponse,
   ExecuteWorkflowAction409,
   ExecuteWorkflowAction422,
+  ExecutiveBriefing,
   GetGraphDataParams,
   GetRecentActivityParams,
   GraphData,
@@ -1704,6 +1705,81 @@ export const useExecuteWorkflowAction = <
 > => {
   return useMutation(getExecuteWorkflowActionMutationOptions(options));
 };
+
+/**
+ * @summary Full executive briefing computed from live database state
+ */
+export const getGetExecutiveBriefingUrl = () => {
+  return `/api/briefing`;
+};
+
+export const getExecutiveBriefing = async (
+  options?: RequestInit,
+): Promise<ExecutiveBriefing> => {
+  return customFetch<ExecutiveBriefing>(getGetExecutiveBriefingUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetExecutiveBriefingQueryKey = () => {
+  return [`/api/briefing`] as const;
+};
+
+export const getGetExecutiveBriefingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExecutiveBriefing>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getExecutiveBriefing>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetExecutiveBriefingQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExecutiveBriefing>>
+  > = ({ signal }) => getExecutiveBriefing({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExecutiveBriefing>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetExecutiveBriefingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExecutiveBriefing>>
+>;
+export type GetExecutiveBriefingQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Full executive briefing computed from live database state
+ */
+
+export function useGetExecutiveBriefing<
+  TData = Awaited<ReturnType<typeof getExecutiveBriefing>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getExecutiveBriefing>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetExecutiveBriefingQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Platform-wide statistics

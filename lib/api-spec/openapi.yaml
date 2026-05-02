@@ -485,6 +485,19 @@ paths:
                   error:
                     type: string
 
+  /briefing:
+    get:
+      operationId: getExecutiveBriefing
+      tags: [briefing]
+      summary: Full executive briefing computed from live database state
+      responses:
+        "200":
+          description: Executive briefing payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutiveBriefing"
+
   /dashboard/stats:
     get:
       operationId: getDashboardStats
@@ -1735,3 +1748,173 @@ components:
           type: string
           format: date-time
       required: [id, importId, rowNumber, status, createdAt]
+
+    ExecutiveBriefing:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        executiveSummary:
+          type: object
+          properties:
+            level:
+              type: string
+              enum: [critical, elevated, caution, nominal]
+            headline:
+              type: string
+            body:
+              type: array
+              items:
+                type: string
+            timestamp:
+              type: string
+          required: [level, headline, body, timestamp]
+        operationalState:
+          type: object
+          properties:
+            totalFacilities:        { type: integer }
+            activeWorkCenters:      { type: integer }
+            totalMachines:          { type: integer }
+            machinesDown:           { type: integer }
+            machinesDownNames:      { type: array, items: { type: string } }
+            blockedOrders:          { type: integer }
+            blockedOrderNames:      { type: array, items: { type: string } }
+            highPriorityRisks:      { type: integer }
+            unresolvedIncidents:    { type: integer }
+            supplierDependencyGaps: { type: integer }
+            pendingActionCount:     { type: integer }
+            approvedActionCount:    { type: integer }
+          required: [totalFacilities, activeWorkCenters, totalMachines, machinesDown,
+                     blockedOrders, highPriorityRisks, unresolvedIncidents,
+                     supplierDependencyGaps, pendingActionCount, approvedActionCount]
+        attentionItems:
+          type: array
+          items:
+            type: object
+            properties:
+              id:                   { type: string }
+              severity:             { type: string }
+              category:             { type: string }
+              title:                { type: string }
+              description:          { type: string }
+              recommendedAction:    { type: string }
+              objectId:             { type: integer, nullable: true }
+              objectName:           { type: string, nullable: true }
+              affectedObjectNames:  { type: array, items: { type: string } }
+              confidence:           { type: integer }
+            required: [id, severity, category, title, description, recommendedAction, confidence]
+        dependencyExposure:
+          type: object
+          properties:
+            topWorkCenters:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:        { type: integer }
+                  name:      { type: string }
+                  status:    { type: string, nullable: true }
+                  linkCount: { type: integer }
+                  outbound:  { type: integer }
+                  inbound:   { type: integer }
+                required: [id, name, linkCount, outbound, inbound]
+            supplierConcentration:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:            { type: integer }
+                  name:          { type: string }
+                  status:        { type: string, nullable: true }
+                  suppliedCount: { type: integer }
+                  suppliedNames: { type: array, items: { type: string } }
+                required: [id, name, suppliedCount, suppliedNames]
+            materialsWithoutSupplier:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:      { type: integer }
+                  name:    { type: string }
+                  typeKey: { type: string }
+                required: [id, name, typeKey]
+            criticalMachines:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:                   { type: integer }
+                  name:                 { type: string }
+                  status:               { type: string, nullable: true }
+                  riskScore:            { type: integer }
+                  affectedWorkCenters:  { type: array, items: { type: string } }
+                required: [id, name, riskScore, affectedWorkCenters]
+          required: [topWorkCenters, supplierConcentration, materialsWithoutSupplier, criticalMachines]
+        dataConfidence:
+          type: object
+          properties:
+            weakLinkCount:        { type: integer }
+            unknownStatusCount:   { type: integer }
+            isolatedObjectCount:  { type: integer }
+            staleObjectCount:     { type: integer }
+            coverageScore:        { type: integer }
+            isolatedObjects:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:      { type: integer }
+                  name:    { type: string }
+                  typeKey: { type: string }
+                required: [id, name, typeKey]
+          required: [weakLinkCount, unknownStatusCount, isolatedObjectCount, staleObjectCount, coverageScore]
+        decisionQueue:
+          type: object
+          properties:
+            pendingActions:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:               { type: integer }
+                  actionTypeName:   { type: string }
+                  targetObjectName: { type: string, nullable: true }
+                  targetObjectId:   { type: integer, nullable: true }
+                  requestedBy:      { type: string, nullable: true }
+                  createdAt:        { type: string, nullable: true }
+                required: [id, actionTypeName]
+            approvedReadyCount:   { type: integer }
+            proposedDecisions:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:             { type: integer }
+                  name:           { type: string }
+                  status:         { type: string, nullable: true }
+                  lifecycleState: { type: string, nullable: true }
+                required: [id, name]
+            unresolvedIncidents:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:       { type: integer }
+                  name:     { type: string }
+                  status:   { type: string, nullable: true }
+                  priority: { type: string, nullable: true }
+                required: [id, name]
+            risksWithoutOwner:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:        { type: integer }
+                  name:      { type: string }
+                  priority:  { type: string, nullable: true }
+                  riskScore: { type: integer }
+                required: [id, name, riskScore]
+          required: [pendingActions, approvedReadyCount, proposedDecisions, unresolvedIncidents, risksWithoutOwner]
+      required: [generatedAt, executiveSummary, operationalState, attentionItems,
+                 dependencyExposure, dataConfidence, decisionQueue]

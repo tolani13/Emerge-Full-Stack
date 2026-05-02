@@ -914,6 +914,137 @@ export const ExecuteWorkflowActionResponse = zod.object({
 });
 
 /**
+ * @summary Full executive briefing computed from live database state
+ */
+export const GetExecutiveBriefingResponse = zod.object({
+  generatedAt: zod.coerce.date(),
+  executiveSummary: zod.object({
+    level: zod.enum(["critical", "elevated", "caution", "nominal"]),
+    headline: zod.string(),
+    body: zod.array(zod.string()),
+    timestamp: zod.string(),
+  }),
+  operationalState: zod.object({
+    totalFacilities: zod.number(),
+    activeWorkCenters: zod.number(),
+    totalMachines: zod.number(),
+    machinesDown: zod.number(),
+    machinesDownNames: zod.array(zod.string()).optional(),
+    blockedOrders: zod.number(),
+    blockedOrderNames: zod.array(zod.string()).optional(),
+    highPriorityRisks: zod.number(),
+    unresolvedIncidents: zod.number(),
+    supplierDependencyGaps: zod.number(),
+    pendingActionCount: zod.number(),
+    approvedActionCount: zod.number(),
+  }),
+  attentionItems: zod.array(
+    zod.object({
+      id: zod.string(),
+      severity: zod.string(),
+      category: zod.string(),
+      title: zod.string(),
+      description: zod.string(),
+      recommendedAction: zod.string(),
+      objectId: zod.number().nullish(),
+      objectName: zod.string().nullish(),
+      affectedObjectNames: zod.array(zod.string()).optional(),
+      confidence: zod.number(),
+    }),
+  ),
+  dependencyExposure: zod.object({
+    topWorkCenters: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        status: zod.string().nullish(),
+        linkCount: zod.number(),
+        outbound: zod.number(),
+        inbound: zod.number(),
+      }),
+    ),
+    supplierConcentration: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        status: zod.string().nullish(),
+        suppliedCount: zod.number(),
+        suppliedNames: zod.array(zod.string()),
+      }),
+    ),
+    materialsWithoutSupplier: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        typeKey: zod.string(),
+      }),
+    ),
+    criticalMachines: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        status: zod.string().nullish(),
+        riskScore: zod.number(),
+        affectedWorkCenters: zod.array(zod.string()),
+      }),
+    ),
+  }),
+  dataConfidence: zod.object({
+    weakLinkCount: zod.number(),
+    unknownStatusCount: zod.number(),
+    isolatedObjectCount: zod.number(),
+    staleObjectCount: zod.number(),
+    coverageScore: zod.number(),
+    isolatedObjects: zod
+      .array(
+        zod.object({
+          id: zod.number(),
+          name: zod.string(),
+          typeKey: zod.string(),
+        }),
+      )
+      .optional(),
+  }),
+  decisionQueue: zod.object({
+    pendingActions: zod.array(
+      zod.object({
+        id: zod.number(),
+        actionTypeName: zod.string(),
+        targetObjectName: zod.string().nullish(),
+        targetObjectId: zod.number().nullish(),
+        requestedBy: zod.string().nullish(),
+        createdAt: zod.string().nullish(),
+      }),
+    ),
+    approvedReadyCount: zod.number(),
+    proposedDecisions: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        status: zod.string().nullish(),
+        lifecycleState: zod.string().nullish(),
+      }),
+    ),
+    unresolvedIncidents: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        status: zod.string().nullish(),
+        priority: zod.string().nullish(),
+      }),
+    ),
+    risksWithoutOwner: zod.array(
+      zod.object({
+        id: zod.number(),
+        name: zod.string(),
+        priority: zod.string().nullish(),
+        riskScore: zod.number(),
+      }),
+    ),
+  }),
+});
+
+/**
  * @summary Platform-wide statistics
  */
 export const GetDashboardStatsResponse = zod.object({

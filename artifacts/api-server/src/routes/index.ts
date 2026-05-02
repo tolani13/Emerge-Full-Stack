@@ -11,6 +11,7 @@ import risksRouter from "./risks";
 import importRouter from "./importData";
 import ontologyRouter from "./ontology";
 import savedViewsRouter from "./savedViews";
+import briefingRouter from "./briefing";
 
 const router: IRouter = Router();
 
@@ -49,5 +50,8 @@ router.use("/import", importRouter);
 
 // Saved views
 router.use("/saved-views", savedViewsRouter);
+
+// Executive Briefing
+router.use("/briefing", briefingRouter);
 
 export default router;

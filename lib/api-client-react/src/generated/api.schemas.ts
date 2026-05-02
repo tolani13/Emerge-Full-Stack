@@ -589,6 +589,152 @@ export interface ImportRow {
   createdAt: string;
 }
 
+export type ExecutiveBriefingExecutiveSummaryLevel =
+  (typeof ExecutiveBriefingExecutiveSummaryLevel)[keyof typeof ExecutiveBriefingExecutiveSummaryLevel];
+
+export const ExecutiveBriefingExecutiveSummaryLevel = {
+  critical: "critical",
+  elevated: "elevated",
+  caution: "caution",
+  nominal: "nominal",
+} as const;
+
+export type ExecutiveBriefingExecutiveSummary = {
+  level: ExecutiveBriefingExecutiveSummaryLevel;
+  headline: string;
+  body: string[];
+  timestamp: string;
+};
+
+export type ExecutiveBriefingOperationalState = {
+  totalFacilities: number;
+  activeWorkCenters: number;
+  totalMachines: number;
+  machinesDown: number;
+  machinesDownNames?: string[];
+  blockedOrders: number;
+  blockedOrderNames?: string[];
+  highPriorityRisks: number;
+  unresolvedIncidents: number;
+  supplierDependencyGaps: number;
+  pendingActionCount: number;
+  approvedActionCount: number;
+};
+
+export type ExecutiveBriefingAttentionItemsItem = {
+  id: string;
+  severity: string;
+  category: string;
+  title: string;
+  description: string;
+  recommendedAction: string;
+  objectId?: number | null;
+  objectName?: string | null;
+  affectedObjectNames?: string[];
+  confidence: number;
+};
+
+export type ExecutiveBriefingDependencyExposureTopWorkCentersItem = {
+  id: number;
+  name: string;
+  status?: string | null;
+  linkCount: number;
+  outbound: number;
+  inbound: number;
+};
+
+export type ExecutiveBriefingDependencyExposureSupplierConcentrationItem = {
+  id: number;
+  name: string;
+  status?: string | null;
+  suppliedCount: number;
+  suppliedNames: string[];
+};
+
+export type ExecutiveBriefingDependencyExposureMaterialsWithoutSupplierItem = {
+  id: number;
+  name: string;
+  typeKey: string;
+};
+
+export type ExecutiveBriefingDependencyExposureCriticalMachinesItem = {
+  id: number;
+  name: string;
+  status?: string | null;
+  riskScore: number;
+  affectedWorkCenters: string[];
+};
+
+export type ExecutiveBriefingDependencyExposure = {
+  topWorkCenters: ExecutiveBriefingDependencyExposureTopWorkCentersItem[];
+  supplierConcentration: ExecutiveBriefingDependencyExposureSupplierConcentrationItem[];
+  materialsWithoutSupplier: ExecutiveBriefingDependencyExposureMaterialsWithoutSupplierItem[];
+  criticalMachines: ExecutiveBriefingDependencyExposureCriticalMachinesItem[];
+};
+
+export type ExecutiveBriefingDataConfidenceIsolatedObjectsItem = {
+  id: number;
+  name: string;
+  typeKey: string;
+};
+
+export type ExecutiveBriefingDataConfidence = {
+  weakLinkCount: number;
+  unknownStatusCount: number;
+  isolatedObjectCount: number;
+  staleObjectCount: number;
+  coverageScore: number;
+  isolatedObjects?: ExecutiveBriefingDataConfidenceIsolatedObjectsItem[];
+};
+
+export type ExecutiveBriefingDecisionQueuePendingActionsItem = {
+  id: number;
+  actionTypeName: string;
+  targetObjectName?: string | null;
+  targetObjectId?: number | null;
+  requestedBy?: string | null;
+  createdAt?: string | null;
+};
+
+export type ExecutiveBriefingDecisionQueueProposedDecisionsItem = {
+  id: number;
+  name: string;
+  status?: string | null;
+  lifecycleState?: string | null;
+};
+
+export type ExecutiveBriefingDecisionQueueUnresolvedIncidentsItem = {
+  id: number;
+  name: string;
+  status?: string | null;
+  priority?: string | null;
+};
+
+export type ExecutiveBriefingDecisionQueueRisksWithoutOwnerItem = {
+  id: number;
+  name: string;
+  priority?: string | null;
+  riskScore: number;
+};
+
+export type ExecutiveBriefingDecisionQueue = {
+  pendingActions: ExecutiveBriefingDecisionQueuePendingActionsItem[];
+  approvedReadyCount: number;
+  proposedDecisions: ExecutiveBriefingDecisionQueueProposedDecisionsItem[];
+  unresolvedIncidents: ExecutiveBriefingDecisionQueueUnresolvedIncidentsItem[];
+  risksWithoutOwner: ExecutiveBriefingDecisionQueueRisksWithoutOwnerItem[];
+};
+
+export interface ExecutiveBriefing {
+  generatedAt: string;
+  executiveSummary: ExecutiveBriefingExecutiveSummary;
+  operationalState: ExecutiveBriefingOperationalState;
+  attentionItems: ExecutiveBriefingAttentionItemsItem[];
+  dependencyExposure: ExecutiveBriefingDependencyExposure;
+  dataConfidence: ExecutiveBriefingDataConfidence;
+  decisionQueue: ExecutiveBriefingDecisionQueue;
+}
+
 export type ListObjectsParams = {
   /**
    * Filter by object type slug
