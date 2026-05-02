@@ -67,10 +67,10 @@ export default function Dashboard() {
     <div className="space-y-6">
       <SectionHeader
         title="Command Dashboard"
-        subtitle="Real-time operational state · Apex Automotive Components"
+        subtitle="Real-time operational state · Apex Metal Works"
       >
         <Button size="sm" variant="outline" asChild>
-          <Link href="/pipeline">Seed Data</Link>
+          <Link href="/pipeline">Data Pipeline</Link>
         </Button>
         <Button size="sm" asChild>
           <Link href="/briefing">Full Briefing →</Link>

@@ -1,0 +1,122 @@
+Polish the app into a strong live demo.
+
+Goal:
+Make Emergent Chaos Foundry feel coherent, impressive, and serious.
+
+Demo storyline:
+A manufacturing facility has:
+- a key laser/plasma/cutting machine down
+- a work center bottleneck
+- several active production orders
+- one customer order at risk
+- a supplier dependency gap
+- a high-priority risk
+- an unresolved incident
+- a pending decision
+- an action workflow to resolve/block/escalate
+
+Improve seed data so the story is obvious.
+
+Required demo objects:
+Facility:
+- Main Manufacturing Plant
+
+Departments:
+- Fabrication
+- Assembly
+- Shipping
+
+Work Centers:
+- Cutting
+- Forming
+- Welding
+- Assembly
+- Packaging
+
+Machines:
+- Laser Cutter 1, status down
+- Press Brake 2, status active
+- Weld Cell 3, status warning
+- Assembly Station 1, status active
+
+Materials:
+- Galvanized Sheet
+- Stainless Sheet
+- Quick Clamp Component
+- Gasket Material
+
+Suppliers:
+- Primary Steel Supplier
+- Backup Steel Supplier
+- Clamp Component Supplier
+
+Customers:
+- Industrial Dust Systems Customer
+- Regional Distributor
+- Urgent Replacement Customer
+
+Orders:
+- Sales Order SO-1001
+- Sales Order SO-1002
+- Production Order PO-2001
+- Production Order PO-2002
+- Production Order PO-2003
+
+Parts:
+- Duct Branch Assembly
+- Reducer Assembly
+- Clamp Kit
+- Welded Transition
+
+Risks:
+- Laser downtime threatens urgent customer order
+- Single supplier dependency for clamp components
+- Missing material link for welded transition
+- Weld cell quality warning
+
+Incident:
+- Laser Cutter 1 unexpected downtime
+
+Decision:
+- Approve temporary routing through backup cutting process
+
+Relationships:
+- production orders fulfill sales orders
+- parts are produced by processes
+- processes route through work centers
+- work centers use machines
+- parts consume materials/components
+- suppliers supply materials/components
+- risks affect orders/work centers/machines
+- incident caused by or related to machine downtime
+- decision relates to routing workaround
+
+Polish requirements:
+- Fix broken styling.
+- Improve page headings and explanatory copy.
+- Add useful empty states.
+- Add loading states.
+- Add error states.
+- Add demo reset if feasible.
+- Add README demo instructions.
+- Add DEMO_SCRIPT.md with:
+  - 3-minute demo
+  - 7-minute demo
+  - 15-minute demo
+  - technical architecture explanation
+  - executive explanation
+
+Final app should show:
+1. Operational state
+2. Ontology graph
+3. Entity detail
+4. Risk finding
+5. Impact path
+6. Proposed action
+7. Approved action
+8. Audit trail
+9. Executive briefing
+10. AI-ready prompt preview
+
+Do not expand scope beyond this.
+Make this build stable, coherent, and demo-ready.

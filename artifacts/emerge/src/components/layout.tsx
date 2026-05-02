@@ -96,7 +96,7 @@ export function Layout({ children }: LayoutProps) {
         {/* Footer */}
         <div className="px-3 py-3 border-t border-border">
           <div className="text-[9px] font-mono text-muted-foreground/50 uppercase tracking-widest">
-            Apex Automotive Components
+            Apex Metal Works
           </div>
         </div>
       </aside>
@@ -112,9 +112,9 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <div className="flex-1" />
           <div className="flex items-center gap-3 text-[10px] font-mono text-muted-foreground/40 uppercase tracking-widest">
-            <span>Body-Weld / Q1-2025</span>
+            <span>Fabrication / Q1-2026</span>
             <span className="w-px h-3 bg-border" />
-            <span>Production Env</span>
+            <span>Live Operations</span>
           </div>
         </header>
 

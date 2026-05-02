@@ -367,19 +367,19 @@ function OverviewTab({ onTabChange }: { onTabChange: (tab: string) => void }) {
         <Card className="border-primary/20 bg-primary/5">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Database className="w-4 h-4 text-primary" /> Initialize Demo Environment
+              <RefreshCw className="w-4 h-4 text-primary" /> Reset to Demo Scenario
             </CardTitle>
             <CardDescription className="text-xs">
-              Load the full Apex Automotive scenario — 46 objects, 56 relationships, realistic risk data.
+              Reload the full Apex Metal Works scenario — laser cutter down, blocked order, supplier gap, and 2 pending decisions.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-1.5 text-xs text-muted-foreground">
               {[
-                "Facility · Work Centers · Machines",
-                "Materials · Parts · Routings",
-                "Suppliers · Customers · Orders",
-                "Risks · Incidents · Documents",
+                "1 machine DOWN · 1 order BLOCKED",
+                "Critical risk → urgent customer order",
+                "Supplier dependency gap (single source)",
+                "2 workflow actions awaiting approval",
               ].map((l) => (
                 <div key={l} className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3 h-3 text-primary/60 shrink-0" />{l}
@@ -387,14 +387,14 @@ function OverviewTab({ onTabChange }: { onTabChange: (tab: string) => void }) {
               ))}
             </div>
             <div className="flex items-start gap-1.5 p-2 bg-background/50 border border-primary/20 rounded text-[10px] text-muted-foreground">
-              <Info className="w-3 h-3 shrink-0 mt-0.5 text-primary" /> Idempotent — existing data is not deleted.
+              <Info className="w-3 h-3 shrink-0 mt-0.5 text-primary" /> Wipes and reloads all demo data. Use anytime to restore the scenario.
             </div>
             <Button onClick={handleSeed} disabled={seedMutation.isPending} className="w-full font-mono font-bold" size="lg">
-              {seedMutation.isPending ? "INJECTING SCENARIO…" : "INITIALIZE DEMO DATA"}
+              {seedMutation.isPending ? "RESETTING DEMO…" : "RESET TO DEMO SCENARIO"}
             </Button>
             {seedMutation.isSuccess && (
               <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Seed complete — check Entity Registry or Ontology Graph
+                <CheckCircle2 className="w-3.5 h-3.5" /> Demo reset — navigate to Dashboard or Entity Registry
               </div>
             )}
           </CardContent>
@@ -856,13 +856,37 @@ function TemplatesTab() {
 
 export default function PipelinePage() {
   const [tab, setTab] = useState("overview");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const quickSeed = useSeedDemoData();
+
+  const handleQuickReset = () => {
+    quickSeed.mutate(undefined, {
+      onSuccess: () => {
+        toast({ title: "Demo scenario restored", description: "Apex Metal Works — laser cutter down, blocked order, 2 pending actions." });
+        queryClient.invalidateQueries();
+      },
+      onError: () => toast({ title: "Reset failed", variant: "destructive" }),
+    });
+  };
 
   return (
     <div className="space-y-5">
       <SectionHeader
         title="Data Pipeline Center"
         subtitle="Ingest, validate, and commit CSV data into the ontology. Always preview before you commit."
-      />
+      >
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handleQuickReset}
+          disabled={quickSeed.isPending}
+          className="border-primary/30 text-primary hover:bg-primary/10"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${quickSeed.isPending ? "animate-spin" : ""}`} />
+          {quickSeed.isPending ? "Resetting…" : "Reset Demo"}
+        </Button>
+      </SectionHeader>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-8">
