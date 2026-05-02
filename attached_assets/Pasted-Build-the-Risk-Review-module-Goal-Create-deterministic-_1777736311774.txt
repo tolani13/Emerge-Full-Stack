@@ -1,0 +1,110 @@
+Build the Risk Review module.
+
+Goal:
+Create deterministic operational intelligence from the ontology graph.
+
+Risk Review page:
+Fetch /api/risk/findings.
+
+Display findings grouped by category:
+1. Blocked Orders
+2. Machine Downtime Impact
+3. Supplier Dependency Gaps
+4. Missing Material Links
+5. Bottleneck Work Centers
+6. High-Priority Risks
+7. Unknown Status Objects
+8. Unresolved Incidents
+9. Stale Decisions
+10. Weak Confidence Links
+
+Each finding should show:
+- severity
+- title
+- plain-English explanation
+- affected objects
+- recommended next action
+- confidence
+- created/detected timestamp
+- link to inspect graph
+- link to affected entity
+
+Severity levels:
+- critical
+- high
+- medium
+- low
+- informational
+
+Risk logic requirements:
+Implement deterministic backend logic for:
+
+1. Blocked production order
+A production order with status blocked, delayed, or warning.
+
+2. Down machine affecting active order
+A machine with status down connected through routes_through, depends_on, assigned_to, produces, or related_to path to active production order.
+
+3. Part missing material
+A manufactured part with no consumes relationship to Material or Purchased Component.
+
+4. Part missing supplier chain
+A manufactured part consumes material/component that has no supplies relationship from a supplier.
+
+5. Bottleneck work center
+A work center connected to more than a configurable threshold of active production orders.
+
+6. High-priority risk connected to customer/order
+Risk object with priority high or critical connected to sales order, production order, customer, shipment, or work center.
+
+7. Unknown status
+Any active-lifecycle object with status unknown.
+
+8. Unresolved incident
+Incident object not complete/resolved and connected to active operations.
+
+9. Stale decision
+Decision object in proposed/draft state older than configurable threshold.
+
+10. Weak confidence link
+Any operationally important link with confidence score below 60.
+
+Impact API:
+GET /api/risk/impact/:objectId
+
+Return:
+- selected object
+- upstream dependencies
+- downstream dependents
+- affected orders
+- affected customers
+- affected risks
+- suggested actions
+- graph subnetwork
+
+Add “Impact Drawer” in UI:
+When user clicks a finding:
+- show affected objects
+- show path of dependency
+- show why finding was triggered
+- show recommended next action
+- allow create action from finding
+
+Recommended action examples:
+- Assign owner
+- Add missing supplier
+- Restore machine
+- Block order
+- Escalate risk
+- Review routing
+- Update status
+- Resolve incident
+
+Important:
+Do not use AI for risk logic.
+This must be deterministic and explainable.
+
+Update DEMO_SCRIPT.md with:
+- how to show an executive that a machine problem affects customer orders
+- how to show missing supplier links
+- how to show why ontology beats a flat spreadsheet
