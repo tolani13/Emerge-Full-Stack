@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Emergent Chaos Foundry — Industrial Ontology Operating System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: objects
+    description: Ontology object instances
+  - name: links
+    description: Relationships between objects
+  - name: object-types
+    description: Object type definitions
+  - name: link-types
+    description: Link type definitions
+  - name: actions
+    description: Audit log and action history
+  - name: dashboard
+    description: Dashboard summaries and analytics
+  - name: graph
+    description: Graph explorer data
+  - name: risks
+    description: Risk review and scoring
+  - name: import
+    description: Data import operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +41,394 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /object-types:
+    get:
+      operationId: listObjectTypes
+      tags: [object-types]
+      summary: List all object type definitions
+      responses:
+        "200":
+          description: List of object types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ObjectType"
+
+  /link-types:
+    get:
+      operationId: listLinkTypes
+      tags: [link-types]
+      summary: List all link type definitions
+      responses:
+        "200":
+          description: List of link types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LinkType"
+
+  /objects:
+    get:
+      operationId: listObjects
+      tags: [objects]
+      summary: List all ontology objects with optional filters
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+          description: Filter by object type key
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Filter by status
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by name or description
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Paginated list of objects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectListResponse"
+    post:
+      operationId: createObject
+      tags: [objects]
+      summary: Create a new ontology object
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateObjectBody"
+      responses:
+        "201":
+          description: Created object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OntologyObject"
+
+  /objects/{id}:
+    get:
+      operationId: getObject
+      tags: [objects]
+      summary: Get a single object with its links and related objects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Object with links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ObjectDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateObject
+      tags: [objects]
+      summary: Update an existing object
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateObjectBody"
+      responses:
+        "200":
+          description: Updated object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OntologyObject"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteObject
+      tags: [objects]
+      summary: Delete an object and its links
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /links:
+    get:
+      operationId: listLinks
+      tags: [links]
+      summary: List all links between objects
+      parameters:
+        - name: fromObjectId
+          in: query
+          schema:
+            type: integer
+        - name: toObjectId
+          in: query
+          schema:
+            type: integer
+        - name: linkType
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OntologyLink"
+    post:
+      operationId: createLink
+      tags: [links]
+      summary: Create a relationship between two objects
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLinkBody"
+      responses:
+        "201":
+          description: Created link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OntologyLink"
+
+  /links/{id}:
+    delete:
+      operationId: deleteLink
+      tags: [links]
+      summary: Remove a relationship between objects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /actions:
+    get:
+      operationId: listActions
+      tags: [actions]
+      summary: List audit log entries
+      parameters:
+        - name: objectId
+          in: query
+          schema:
+            type: integer
+          description: Filter by object ID
+        - name: actionType
+          in: query
+          schema:
+            type: string
+          description: Filter by action type
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of audit actions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditAction"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get platform-wide statistics and counts
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed across all objects
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent activity entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditAction"
+
+  /graph/data:
+    get:
+      operationId: getGraphData
+      tags: [graph]
+      summary: Get nodes and edges for the graph explorer
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+          description: Filter by object type
+        - name: rootObjectId
+          in: query
+          schema:
+            type: integer
+          description: Root node to expand from
+        - name: depth
+          in: query
+          schema:
+            type: integer
+            default: 2
+          description: Traversal depth from root
+      responses:
+        "200":
+          description: Graph nodes and edges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphData"
+
+  /risks/summary:
+    get:
+      operationId: getRiskSummary
+      tags: [risks]
+      summary: Get risk summary and scoring across all objects
+      responses:
+        "200":
+          description: Risk summary with scored objects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskSummary"
+
+  /risks/bottlenecks:
+    get:
+      operationId: getBottlenecks
+      tags: [risks]
+      summary: Detect operational bottlenecks — objects with highest link density or critical status
+      responses:
+        "200":
+          description: Bottleneck analysis
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BottleneckItem"
+
+  /import/csv:
+    post:
+      operationId: importCsv
+      tags: [import]
+      summary: Import objects from CSV data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvImportBody"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /import/seed:
+    post:
+      operationId: seedDemoData
+      tags: [import]
+      summary: Seed the platform with demo manufacturing data
+      responses:
+        "200":
+          description: Seed result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +439,531 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    ObjectType:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Unique identifier (e.g. "facility", "machine")
+        label:
+          type: string
+          description: Human-readable label
+        description:
+          type: string
+        color:
+          type: string
+          description: Hex color for UI display
+        icon:
+          type: string
+          description: Icon identifier
+        propertySchema:
+          type: object
+          description: JSON Schema for object properties
+          additionalProperties: true
+      required:
+        - key
+        - label
+        - description
+        - color
+
+    LinkType:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        fromTypes:
+          type: array
+          items:
+            type: string
+          description: Allowed source object types
+        toTypes:
+          type: array
+          items:
+            type: string
+          description: Allowed target object types
+        directed:
+          type: boolean
+      required:
+        - key
+        - label
+        - description
+        - directed
+
+    OntologyObject:
+      type: object
+      properties:
+        id:
+          type: integer
+        typeKey:
+          type: string
+          description: References ObjectType.key
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, warning, critical, archived]
+        owner:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        properties:
+          type: object
+          additionalProperties: true
+          description: Type-specific properties stored as JSON
+        riskScore:
+          type: integer
+          description: Computed risk score 0-100
+        linkCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - typeKey
+        - name
+        - status
+        - tags
+        - properties
+        - createdAt
+        - updatedAt
+
+    ObjectListResponse:
+      type: object
+      properties:
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/OntologyObject"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required:
+        - objects
+        - total
+        - limit
+        - offset
+
+    OntologyLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        linkTypeKey:
+          type: string
+        fromObjectId:
+          type: integer
+        toObjectId:
+          type: integer
+        fromObject:
+          $ref: "#/components/schemas/OntologyObject"
+        toObject:
+          $ref: "#/components/schemas/OntologyObject"
+        properties:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - linkTypeKey
+        - fromObjectId
+        - toObjectId
+        - properties
+        - createdAt
+
+    ObjectDetail:
+      allOf:
+        - $ref: "#/components/schemas/OntologyObject"
+        - type: object
+          properties:
+            outboundLinks:
+              type: array
+              items:
+                $ref: "#/components/schemas/OntologyLink"
+            inboundLinks:
+              type: array
+              items:
+                $ref: "#/components/schemas/OntologyLink"
+            recentActions:
+              type: array
+              items:
+                $ref: "#/components/schemas/AuditAction"
+          required:
+            - outboundLinks
+            - inboundLinks
+            - recentActions
+
+    CreateObjectBody:
+      type: object
+      properties:
+        typeKey:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, warning, critical, archived]
+          default: active
+        owner:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        properties:
+          type: object
+          additionalProperties: true
+          default: {}
+      required:
+        - typeKey
+        - name
+
+    UpdateObjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, warning, critical, archived]
+        owner:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        properties:
+          type: object
+          additionalProperties: true
+
+    CreateLinkBody:
+      type: object
+      properties:
+        linkTypeKey:
+          type: string
+        fromObjectId:
+          type: integer
+        toObjectId:
+          type: integer
+        properties:
+          type: object
+          additionalProperties: true
+          default: {}
+      required:
+        - linkTypeKey
+        - fromObjectId
+        - toObjectId
+
+    AuditAction:
+      type: object
+      properties:
+        id:
+          type: integer
+        actionType:
+          type: string
+          enum: [create, update, delete, link, unlink, status_change, import]
+        objectId:
+          type: integer
+        objectName:
+          type: string
+        objectType:
+          type: string
+        description:
+          type: string
+        actor:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - actionType
+        - description
+        - actor
+        - createdAt
+
+    DashboardStats:
+      type: object
+      properties:
+        totalObjects:
+          type: integer
+        objectsByType:
+          type: array
+          items:
+            type: object
+            properties:
+              typeKey:
+                type: string
+              label:
+                type: string
+              count:
+                type: integer
+              color:
+                type: string
+            required:
+              - typeKey
+              - label
+              - count
+              - color
+        objectsByStatus:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+              count:
+                type: integer
+            required:
+              - status
+              - count
+        totalLinks:
+          type: integer
+        criticalObjects:
+          type: integer
+        warningObjects:
+          type: integer
+        recentActionsCount:
+          type: integer
+        topRisks:
+          type: array
+          items:
+            $ref: "#/components/schemas/OntologyObject"
+      required:
+        - totalObjects
+        - objectsByType
+        - objectsByStatus
+        - totalLinks
+        - criticalObjects
+        - warningObjects
+        - recentActionsCount
+        - topRisks
+
+    GraphData:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+      required:
+        - nodes
+        - edges
+
+    GraphNode:
+      type: object
+      properties:
+        id:
+          type: string
+        objectId:
+          type: integer
+        label:
+          type: string
+        typeKey:
+          type: string
+        status:
+          type: string
+        color:
+          type: string
+        riskScore:
+          type: integer
+        linkCount:
+          type: integer
+      required:
+        - id
+        - objectId
+        - label
+        - typeKey
+        - status
+
+    GraphEdge:
+      type: object
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        linkTypeKey:
+          type: string
+        label:
+          type: string
+      required:
+        - id
+        - source
+        - target
+        - linkTypeKey
+        - label
+
+    RiskSummary:
+      type: object
+      properties:
+        highRiskCount:
+          type: integer
+        mediumRiskCount:
+          type: integer
+        lowRiskCount:
+          type: integer
+        criticalObjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/OntologyObject"
+        riskByType:
+          type: array
+          items:
+            type: object
+            properties:
+              typeKey:
+                type: string
+              label:
+                type: string
+              avgRiskScore:
+                type: number
+              count:
+                type: integer
+            required:
+              - typeKey
+              - label
+              - avgRiskScore
+              - count
+        missingLinks:
+          type: array
+          items:
+            type: object
+            properties:
+              objectId:
+                type: integer
+              objectName:
+                type: string
+              typeKey:
+                type: string
+              issue:
+                type: string
+            required:
+              - objectId
+              - objectName
+              - typeKey
+              - issue
+      required:
+        - highRiskCount
+        - mediumRiskCount
+        - lowRiskCount
+        - criticalObjects
+        - riskByType
+        - missingLinks
+
+    BottleneckItem:
+      type: object
+      properties:
+        objectId:
+          type: integer
+        objectName:
+          type: string
+        typeKey:
+          type: string
+        status:
+          type: string
+        linkCount:
+          type: integer
+        riskScore:
+          type: integer
+        reason:
+          type: string
+          description: Why this is a bottleneck
+        impactedObjectIds:
+          type: array
+          items:
+            type: integer
+      required:
+        - objectId
+        - objectName
+        - typeKey
+        - status
+        - linkCount
+        - riskScore
+        - reason
+        - impactedObjectIds
+
+    CsvImportBody:
+      type: object
+      properties:
+        typeKey:
+          type: string
+          description: Object type for imported rows
+        csvData:
+          type: string
+          description: Raw CSV content
+        fieldMapping:
+          type: object
+          additionalProperties:
+            type: string
+          description: Maps CSV column names to object field names
+      required:
+        - typeKey
+        - csvData
+
+    ImportResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        created:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+        message:
+          type: string
+      required:
+        - success
+        - created
+        - errors
+        - message
