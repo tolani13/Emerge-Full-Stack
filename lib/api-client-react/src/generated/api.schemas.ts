@@ -296,8 +296,11 @@ export interface WorkflowAction {
   id: number;
   actionTypeId?: number;
   actionTypeName?: string;
+  actionTypeSlug?: string;
+  requiresReview?: boolean;
   targetObjectId?: number;
   targetObjectName?: string;
+  targetObjectType?: string;
   status: WorkflowActionStatus;
   requestedBy: string;
   reviewedBy?: string;
@@ -609,6 +612,8 @@ export type ListAuditEventsParams = {
   objectId?: number;
   eventType?: string;
   actor?: string;
+  dateFrom?: string;
+  dateTo?: string;
   limit?: number;
   offset?: number;
 };
@@ -623,6 +628,14 @@ export type ListActionsParams = {
 export type ListWorkflowActionsParams = {
   status?: string;
   limit?: number;
+};
+
+export type ExecuteWorkflowAction409 = {
+  error?: string;
+};
+
+export type ExecuteWorkflowAction422 = {
+  error?: string;
 };
 
 export type GetRecentActivityParams = {

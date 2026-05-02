@@ -128,7 +128,7 @@ workflowRouter.get("/", async (req, res) => {
         actionTypeSlug: at?.slug ?? null,
         requiresReview: at?.requiresReview ?? null,
         targetObjectName: obj?.name ?? null,
-        targetObjectType: obj?.objectTypeSlug ?? null,
+        targetObjectType: obj?.typeKey ?? null,
       };
     })
   );
@@ -240,7 +240,7 @@ async function executeActionBehavior(
 
     // 1. Mark Machine Down
     case "mark_machine_down": {
-      if (before.objectTypeSlug !== "machine") throw new Error("Target must be a Machine");
+      if (before.typeKey !== "machine") throw new Error("Target must be a Machine");
       const prev = before.status;
       await db.update(schema.objectsTable)
         .set({ status: "down", updatedAt: new Date() })
@@ -253,7 +253,7 @@ async function executeActionBehavior(
 
     // 2. Restore Machine
     case "restore_machine": {
-      if (before.objectTypeSlug !== "machine") throw new Error("Target must be a Machine");
+      if (before.typeKey !== "machine") throw new Error("Target must be a Machine");
       const prev = before.status;
       await db.update(schema.objectsTable)
         .set({ status: "active", updatedAt: new Date() })
@@ -265,7 +265,7 @@ async function executeActionBehavior(
 
     // 3. Block Production Order
     case "block_production_order": {
-      if (!["production_order", "work_order"].includes(before.objectTypeSlug ?? ""))
+      if (!["production_order", "work_order"].includes(before.typeKey ?? ""))
         throw new Error("Target must be a Production Order or Work Order");
       const prev = before.status;
       await db.update(schema.objectsTable)
@@ -278,7 +278,7 @@ async function executeActionBehavior(
 
     // 4. Release Production Order
     case "release_production_order": {
-      if (!["production_order", "work_order"].includes(before.objectTypeSlug ?? ""))
+      if (!["production_order", "work_order"].includes(before.typeKey ?? ""))
         throw new Error("Target must be a Production Order or Work Order");
       const prev = before.status;
       await db.update(schema.objectsTable)
@@ -291,7 +291,7 @@ async function executeActionBehavior(
 
     // 5. Escalate Risk
     case "escalate_risk": {
-      if (before.objectTypeSlug !== "risk") throw new Error("Target must be a Risk");
+      if (before.typeKey !== "risk") throw new Error("Target must be a Risk");
       const prevPriority = before.priority;
       const prevStatus   = before.status;
       await db.update(schema.objectsTable)
@@ -304,7 +304,7 @@ async function executeActionBehavior(
 
     // 6. Resolve Risk
     case "resolve_risk": {
-      if (before.objectTypeSlug !== "risk") throw new Error("Target must be a Risk");
+      if (before.typeKey !== "risk") throw new Error("Target must be a Risk");
       const prev = before.status;
       await db.update(schema.objectsTable)
         .set({ status: "complete", lifecycleState: "archived", updatedAt: new Date() })
@@ -329,7 +329,7 @@ async function executeActionBehavior(
 
     // 8. Add Supplier Dependency
     case "add_supplier_dependency": {
-      if (!["material", "purchased_component"].includes(before.objectTypeSlug ?? ""))
+      if (!["material", "purchased_component"].includes(before.typeKey ?? ""))
         throw new Error("Target must be a Material or Purchased Component");
       const supplierObjectId = payload.supplierObjectId as number;
       if (!supplierObjectId) throw new Error("payload.supplierObjectId is required");
@@ -360,7 +360,7 @@ async function executeActionBehavior(
 
     // 9. Approve Decision
     case "approve_decision": {
-      if (before.objectTypeSlug !== "decision") throw new Error("Target must be a Decision");
+      if (before.typeKey !== "decision") throw new Error("Target must be a Decision");
       const prev = before.lifecycleState;
       await db.update(schema.objectsTable)
         .set({ lifecycleState: "approved", status: "active", updatedAt: new Date() })

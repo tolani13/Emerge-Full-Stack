@@ -29,6 +29,8 @@ import type {
   DashboardStats,
   EntityImportBody,
   ErrorResponse,
+  ExecuteWorkflowAction409,
+  ExecuteWorkflowAction422,
   GetGraphDataParams,
   GetRecentActivityParams,
   GraphData,
@@ -1615,6 +1617,92 @@ export const useReviewWorkflowAction = <
   TContext
 > => {
   return useMutation(getReviewWorkflowActionMutationOptions(options));
+};
+
+/**
+ * @summary Execute an approved workflow action — applies real object mutations
+ */
+export const getExecuteWorkflowActionUrl = (id: number) => {
+  return `/api/workflow-actions/${id}/execute`;
+};
+
+export const executeWorkflowAction = async (
+  id: number,
+  options?: RequestInit,
+): Promise<WorkflowAction> => {
+  return customFetch<WorkflowAction>(getExecuteWorkflowActionUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getExecuteWorkflowActionMutationOptions = <
+  TError = ErrorType<ExecuteWorkflowAction409 | ExecuteWorkflowAction422>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof executeWorkflowAction>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof executeWorkflowAction>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["executeWorkflowAction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof executeWorkflowAction>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return executeWorkflowAction(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ExecuteWorkflowActionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof executeWorkflowAction>>
+>;
+
+export type ExecuteWorkflowActionMutationError = ErrorType<
+  ExecuteWorkflowAction409 | ExecuteWorkflowAction422
+>;
+
+/**
+ * @summary Execute an approved workflow action — applies real object mutations
+ */
+export const useExecuteWorkflowAction = <
+  TError = ErrorType<ExecuteWorkflowAction409 | ExecuteWorkflowAction422>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof executeWorkflowAction>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof executeWorkflowAction>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getExecuteWorkflowActionMutationOptions(options));
 };
 
 /**

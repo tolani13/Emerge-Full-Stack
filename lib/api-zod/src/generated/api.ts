@@ -719,6 +719,8 @@ export const ListAuditEventsQueryParams = zod.object({
   objectId: zod.coerce.number().optional(),
   eventType: zod.coerce.string().optional(),
   actor: zod.coerce.string().optional(),
+  dateFrom: zod.date().optional(),
+  dateTo: zod.date().optional(),
   limit: zod.coerce.number().default(listAuditEventsQueryLimitDefault),
   offset: zod.coerce.number().default(listAuditEventsQueryOffsetDefault),
 });
@@ -800,8 +802,11 @@ export const ListWorkflowActionsResponseItem = zod.object({
   id: zod.number(),
   actionTypeId: zod.number().optional(),
   actionTypeName: zod.string().optional(),
+  actionTypeSlug: zod.string().optional(),
+  requiresReview: zod.boolean().optional(),
   targetObjectId: zod.number().optional(),
   targetObjectName: zod.string().optional(),
+  targetObjectType: zod.string().optional(),
   status: zod.enum([
     "draft",
     "pending_review",
@@ -853,8 +858,44 @@ export const ReviewWorkflowActionResponse = zod.object({
   id: zod.number(),
   actionTypeId: zod.number().optional(),
   actionTypeName: zod.string().optional(),
+  actionTypeSlug: zod.string().optional(),
+  requiresReview: zod.boolean().optional(),
   targetObjectId: zod.number().optional(),
   targetObjectName: zod.string().optional(),
+  targetObjectType: zod.string().optional(),
+  status: zod.enum([
+    "draft",
+    "pending_review",
+    "approved",
+    "rejected",
+    "completed",
+    "failed",
+  ]),
+  requestedBy: zod.string(),
+  reviewedBy: zod.string().optional(),
+  payloadJson: zod.record(zod.string(), zod.unknown()),
+  resultJson: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  reviewedAt: zod.coerce.date().optional(),
+  completedAt: zod.coerce.date().optional(),
+});
+
+/**
+ * @summary Execute an approved workflow action — applies real object mutations
+ */
+export const ExecuteWorkflowActionParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ExecuteWorkflowActionResponse = zod.object({
+  id: zod.number(),
+  actionTypeId: zod.number().optional(),
+  actionTypeName: zod.string().optional(),
+  actionTypeSlug: zod.string().optional(),
+  requiresReview: zod.boolean().optional(),
+  targetObjectId: zod.number().optional(),
+  targetObjectName: zod.string().optional(),
+  targetObjectType: zod.string().optional(),
   status: zod.enum([
     "draft",
     "pending_review",

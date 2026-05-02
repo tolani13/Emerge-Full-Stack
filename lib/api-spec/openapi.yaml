@@ -317,6 +317,16 @@ paths:
           in: query
           schema:
             type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+            format: date-time
         - name: limit
           in: query
           schema:
@@ -1161,9 +1171,15 @@ components:
           type: integer
         actionTypeName:
           type: string
+        actionTypeSlug:
+          type: string
+        requiresReview:
+          type: boolean
         targetObjectId:
           type: integer
         targetObjectName:
+          type: string
+        targetObjectType:
           type: string
         status:
           type: string

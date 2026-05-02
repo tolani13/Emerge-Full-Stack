@@ -287,15 +287,74 @@
 
 ---
 
-### 14. Audit Log & Action Center (1 min)
+### 14. Action Center — Controlled Operational Changes (3 min)
 
 **What to show:**
-- **Audit Log** — every create, update, link, import logged with timestamp and actor
-- **Action Center** — pending workflow actions awaiting approve/reject
-- Note the action created in step 13a now appears here for review
+- Navigate to **Action Center**
+- Summary bar at top: Pending Review · Approved · Completed · Rejected · Failed
+- Each section is collapsible — point to "Pending Review" with 1 action
 
 **What to say:**
-> "Every action is auditable. This is the foundation for SOX compliance, quality traceability, and root cause analysis."
+> "Every operational change goes through a controlled workflow. Nothing mutates the ontology silently. You can see exactly what's waiting for approval, what's been approved and is ready to execute, and what's already been applied — with a full before/after record."
+
+---
+
+#### 14a. Demo Flow: Mark Machine Down → Approve → Execute → Show Audit
+
+**What to show:**
+1. Click **"New Action"** button (top right)
+2. The Create Action dialog opens — two dropdowns: Action Type and Target Object
+3. Select **Action Type: "Mark Machine Down"**
+4. Note the dialog shows: "✓ This action does not require review — it will be auto-approved."
+5. Select **Target Object: "FANUC R-2000iB/165F Welding Robot #1"** — note `(machine)` type label
+6. Set Requested By: "Mike Torres"
+7. In Reason: "Servo motor failure detected — taking offline for inspection"
+8. Click **Submit Action**
+9. Toast appears: "Action approved — ready to execute"
+10. The action immediately moves to the **"Approved — Ready to Execute"** section with a blue Execute button
+11. Click **Execute**
+12. The action moves to **"Completed"** — expand it to show the result JSON: `{"previousStatus": "active", "newStatus": "down"}`
+13. Navigate to the **FANUC Robot** entity (via the orange link next to the target object name) — confirm status is now DOWN
+
+**What to say:**
+> "For low-risk actions — like marking a machine down for maintenance — the system auto-approves and puts it directly in the execute queue. For high-impact actions like blocking a production order or approving a major decision, a second reviewer must approve before execution. This is the maker-checker workflow your audit team requires."
+
+---
+
+#### 14b. Demo Flow: Restore Machine with Review
+
+**What to show:**
+1. Back in Action Center, click **"New Action"**
+2. Select **Action Type: "Restore Machine"**
+3. Note the amber warning: "⚠ This action requires review before execution."
+4. Select FANUC Robot as target, Requested By: "Maintenance Tech"
+5. Submit — toast shows: "Awaiting review before execution"
+6. Action appears in **"Pending Review"** with amber badge
+7. Click **Approve** — confirm dialog appears
+8. After approving, action moves to "Approved — Ready to Execute" with blue Execute button
+9. Click **Execute** → action completes with `{"previousStatus": "down", "newStatus": "active"}`
+10. Expand the completed row — show the result JSON and "reviewed by: Plant Manager"
+
+**What to say:**
+> "The Restore Machine action requires a second reviewer — because restoring a machine to service can have safety and quality implications. The person who requests the restore is not the same person who authorizes it. This is enforced at the system level, not just as a convention."
+
+---
+
+### 15. Audit Log — The Complete Record (1 min)
+
+**What to show:**
+1. Navigate to **Audit Log**
+2. Filter bar at top — Event Type, Actor, From Date, To Date
+3. By default shows all 50 most recent events, most recent first
+4. Point to the colored badges: action.executed (cyan), action.approved (green), object.status_changed (blue)
+5. Click on any `object.status_changed` row → expand it to show **Before / After JSON panel**
+6. "Before: `{previousStatus: 'down'}` → After: `{newStatus: 'active'}`"
+7. Filter by **Event Type: "Action Executed"** → only action execution events remain
+8. Filter by **Actor: "Plant Manager"** → only actions approved by Plant Manager
+9. Click **Clear filters** to reset
+
+**What to say:**
+> "The audit log is append-only. It cannot be edited, deleted, or overridden. Every object mutation, every approval, every import — permanently recorded with actor, timestamp, and before/after state. If a quality auditor asks 'who changed the machine status on May 2nd at 4:28 PM and who authorized it?' — this page answers in one click. This is the foundation for SOX compliance, ISO 9001 traceability, and root cause analysis after a production incident."
 
 ---
 
