@@ -17,17 +17,20 @@ Industrial Ontology Operating System for manufacturing operations. Models a real
 - **Build**: esbuild (ESM bundle)
 - **Frontend**: React + Vite, Wouter, TanStack React Query, Shadcn/ui, Tailwind CSS
 
-## Application Pages
+## Application Pages (11)
 
-- `/` — Dashboard: platform stats, top risks, recent activity, objects by type
-- `/entities` — Entity Registry: searchable/filterable list of all objects with type badges
-- `/entities/:id` — Object Detail: full object view, links, audit trail, edit/delete
-- `/graph` — Graph Explorer: interactive force-directed SVG graph of all relationships
-- `/relationships` — Relationship Manager: create and delete links between objects
-- `/risks` — Risk Review: risk summary, bottleneck detection, missing-link analysis
-- `/actions` — Action Center: full audit log of all platform events + workflow actions
-- `/import` — Import Center: CSV import, seed demo data button
-- `/settings` — Settings: DB-backed object type and link type definitions
+- `/` — Command Dashboard: KPIs, situation alert bar, top risks, objects by type/status
+- `/entities` — Entity Registry: searchable/filterable list of all objects
+- `/entities/:id` — Object Detail: full object view, inbound/outbound links, audit trail
+- `/graph` — Ontology Graph: interactive force-directed graph of all relationships
+- `/relationships` — Relationship Manager: create and delete typed links between objects
+- `/pipeline` — Data Pipeline Center: CSV bulk import, demo seed button, format reference
+- `/risks` — Risk Review: critical objects, risk-by-type, missing-link gap detection
+- `/actions` — Action Center: workflow actions with Approve/Reject, action type registry
+- `/briefing` — Executive Briefing: deterministic situation summary from live DB state
+- `/audit` — Audit Log: append-only event trail, filterable by event type, paginated
+- `/settings` — Settings: ontology schema viewer (21 types / 18 link types), system tools
+- `/about` — About: platform description, concepts, tech stack
 
 ## Object Types (21)
 
@@ -39,8 +42,8 @@ contains, operates, executes, sources_from, supplies_to, produces, requires_mate
 
 ## Database Tables (10)
 
-- `object_types` — DB-backed type definitions (slug, label, color, icon, category)
-- `link_types` — DB-backed relationship type definitions (cardinality, directionality)
+- `object_types` — DB-backed type definitions (slug, name, color, icon, category, description)
+- `link_types` — DB-backed relationship type definitions (cardinality, isDirectional)
 - `objects` — All ontology object instances (JSONB properties, status, risk score)
 - `links` — Relationships between objects (link type FK, strength, source system)
 - `action_types` — Workflow action type definitions
@@ -70,12 +73,12 @@ All routes under `/api/`:
 - `GET/POST /workflow-actions` — List / create workflow actions
 - `PUT /workflow-actions/:id/approve` — Approve a workflow action
 - `PUT /workflow-actions/:id/reject` — Reject a workflow action
-- `GET /dashboard/summary` — KPI summary (totalObjects, totalLinks, criticalObjects, blockedObjects, downObjects, recentActions)
+- `GET /dashboard/summary` — KPI summary (totalObjects, totalLinks, criticalObjects, etc.)
 - `GET /dashboard/stats` — Extended stats including objectsByType, topRisks, recentActivity
 - `GET /graph/data` — Full graph payload (nodes + edges) for visualisation
 - `GET /risks/findings` — Top risk objects with scores
-- `GET /risks/bottlenecks` — Objects with highest link degree (bottleneck detection)
-- `GET /risks/impact/:objectId` — Impact analysis: all objects reachable from a given object
+- `GET /risks/bottlenecks` — Objects with highest link degree
+- `GET /risks/impact/:objectId` — Impact analysis for a given object
 - `GET /ontology/:typeKey` — All objects of a given type with their links
 - `POST /import/csv` — CSV import (creates import job + rows)
 - `POST /import/seed` — Seed full automotive manufacturing demo scenario
@@ -91,13 +94,23 @@ All routes under `/api/`:
 ## Important Implementation Notes
 
 - **Zod imports**: always `import { z } from "zod"` — NOT `"zod/v4"` (esbuild cannot resolve the subpath)
-- **Drizzle query functions**: use imported `eq()`, `inArray()`, `or()`, `and()` from `"drizzle-orm"` — do NOT chain `.eq()` on column references (not supported in this version)
+- **Drizzle query functions**: use imported `eq()`, `inArray()`, `or()`, `and()` from `"drizzle-orm"` — do NOT chain `.eq()` on column references
 - **db.ts in api-server**: re-exports `db` and `schema` from `@workspace/db` — do NOT create a new Pool/pg connection in the service layer
-- **drizzle-zod + Zod version**: `drizzle-zod` v0.8 uses Zod v4 internals; do NOT use `z.infer<typeof insertXSchema>` in `lib/db` schema files — they will fail tsc. Use `typeof table.$inferSelect` / `$inferInsert` instead.
-- **esbuild externals**: `pg` is NOT bundled (it's in `@workspace/db`); the api-server uses the shared db instance
-- **Health route**: mounted at `router.use("/healthz", healthRouter)` with `router.get("/", ...)` inside — not `/healthz` inside
+- **drizzle-zod + Zod version**: `drizzle-zod` v0.8 uses Zod v4 internals; do NOT use `z.infer<typeof insertXSchema>` in `lib/db` schema files — use `typeof table.$inferSelect` / `$inferInsert` instead
+- **esbuild externals**: `pg` is NOT bundled; the api-server uses the shared db instance from `@workspace/db`
+- **Health route**: mounted at `router.use("/healthz", healthRouter)` with `router.get("/", ...)` inside
+- **API field names**: ObjectType API returns `name`/`slug`/`color`/`description`/`category` — NOT `label`/`key`. LinkType returns `name`/`slug`/`isDirectional`/`fromObjectTypeSlug`/`toObjectTypeSlug`
+- **Frontend type field mapping**: in all frontend pages, use `t.slug` (not `t.key`) and `t.name` (not `t.label`) when working with ObjectType/LinkType API responses
+- **Generated hooks**: use `useGetDashboardStats`, `useListAuditEvents`, `useListWorkflowActions`, `useReviewWorkflowAction`, `useListActionTypes`, `useSeedDemoData`, `useImportCsv`, etc.
 
 ## Seeding Demo Data
 
-Hit `POST /api/import/seed` or click "Seed Data" on the Import Center page.
+Hit `POST /api/import/seed` or click "Initialize Demo Data" on the Data Pipeline Center page (`/pipeline`).
 Seeds **46 objects** and **56 relationships** across 21 object types and 18 link types, representing a complete automotive parts manufacturing operation (Apex Automotive Components GmbH scenario).
+
+## Frontend Architecture
+
+- `artifacts/emerge/src/components/layout.tsx` — dark industrial sidebar shell, 11-item nav
+- `artifacts/emerge/src/components/shared.tsx` — shared UI components: StatusBadge, PriorityBadge, ObjectTypeBadge, RiskScore, MetricCard, EmptyState, LoadingState, ErrorState, ConfirmDialog, DetailDrawer, SectionHeader
+- `artifacts/emerge/src/App.tsx` — all 12 routes registered (including `/about`, `/briefing`, `/audit`, `/pipeline`)
+- Pages are in `artifacts/emerge/src/pages/`

@@ -13,11 +13,21 @@ import EntityDetail from "@/pages/entity-detail";
 import Graph from "@/pages/graph";
 import Relationships from "@/pages/relationships";
 import Risks from "@/pages/risks";
-import Actions from "@/pages/actions";
-import ImportPage from "@/pages/import";
+import ActionCenter from "@/pages/actions";
+import AuditLog from "@/pages/audit";
+import PipelinePage from "@/pages/pipeline";
 import SettingsPage from "@/pages/settings";
+import ExecutiveBriefing from "@/pages/briefing";
+import About from "@/pages/about";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+    },
+  },
+});
 
 function Router() {
   return (
@@ -28,10 +38,13 @@ function Router() {
         <Route path="/entities/:id" component={EntityDetail} />
         <Route path="/graph" component={Graph} />
         <Route path="/relationships" component={Relationships} />
+        <Route path="/pipeline" component={PipelinePage} />
         <Route path="/risks" component={Risks} />
-        <Route path="/actions" component={Actions} />
-        <Route path="/import" component={ImportPage} />
+        <Route path="/actions" component={ActionCenter} />
+        <Route path="/audit" component={AuditLog} />
+        <Route path="/briefing" component={ExecutiveBriefing} />
         <Route path="/settings" component={SettingsPage} />
+        <Route path="/about" component={About} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

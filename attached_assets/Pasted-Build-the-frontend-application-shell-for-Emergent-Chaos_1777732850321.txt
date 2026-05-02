@@ -1,0 +1,80 @@
+Build the frontend application shell for Emergent Chaos Foundry.
+
+Goal:
+Create a professional industrial software interface that connects to the backend APIs.
+
+Required navigation:
+1. Command Dashboard
+2. Ontology Graph
+3. Entity Registry
+4. Relationship Manager
+5. Data Pipeline Center
+6. Risk Review
+7. Action Center
+8. Executive Briefing
+9. Audit Log
+10. Settings
+11. About
+
+Design:
+- Dark mode first.
+- Industrial intelligence look.
+- Dense but clean.
+- Sidebar navigation.
+- Header with product name, environment badge, search bar, and current workspace label.
+- Use cards, tables, panels, badges, drawers, and detail panes.
+- No toy styling.
+- No placeholder-only pages.
+- Every page should either show live data or clearly say what data is needed.
+
+Global UI components:
+- AppShell
+- Sidebar
+- TopBar
+- StatusBadge
+- PriorityBadge
+- ObjectTypeBadge
+- MetricCard
+- DataTable
+- EmptyState
+- LoadingState
+- ErrorState
+- DetailDrawer
+- ConfirmDialog
+
+Command Dashboard requirements:
+- Fetch /api/dashboard/summary.
+- Show:
+  - total objects
+  - total relationships
+  - active risks
+  - blocked orders
+  - down machines
+  - unresolved dependency gaps
+- Show operational alert list.
+- Show object counts by type.
+- Show status distribution.
+- Show “What this means” summary using deterministic text, not AI.
+
+About page:
+Explain:
+- This is an ontology-inspired manufacturing intelligence platform.
+- Objects represent real operational entities.
+- Links represent relationships.
+- Actions modify operational state.
+- Functions/rules detect risk and impact.
+- The system is not Palantir and does not claim compatibility with Palantir.
+
+Settings page:
+Include:
+- demo reset placeholder
+- data source placeholder
+- AI integration placeholder
+- export placeholder
+
+Requirements:
+- Connect real APIs.
+- No static fake dashboard values.
+- Use seed data from backend.
+- Make the app visually strong enough for a live demo.
+- Update DEMO_SCRIPT.md with first demo walkthrough.

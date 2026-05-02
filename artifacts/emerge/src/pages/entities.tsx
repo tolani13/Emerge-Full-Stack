@@ -76,10 +76,10 @@ export default function Entities() {
                 <SelectContent>
                   <SelectItem value="all">All Types</SelectItem>
                   {types?.map(t => (
-                    <SelectItem key={t.key} value={t.key}>
+                    <SelectItem key={t.slug} value={t.slug}>
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: t.color }} />
-                        {t.label}
+                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: t.color ?? undefined }} />
+                        {t.name}
                       </div>
                     </SelectItem>
                   ))}
@@ -116,7 +116,7 @@ export default function Entities() {
           ) : (
             <div className="divide-y divide-border">
               {data.objects.map(obj => {
-                const typeInfo = types?.find(t => t.key === obj.typeKey);
+                const typeInfo = types?.find(t => t.slug === obj.typeKey);
                 return (
                   <div key={obj.id} className="p-4 hover:bg-muted/50 transition-colors flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="flex-1 min-w-0">
