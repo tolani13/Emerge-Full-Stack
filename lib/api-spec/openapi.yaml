@@ -438,6 +438,43 @@ paths:
               schema:
                 $ref: "#/components/schemas/WorkflowAction"
 
+  /workflow-actions/{id}/execute:
+    post:
+      operationId: executeWorkflowAction
+      tags: [workflow]
+      summary: Execute an approved workflow action — applies real object mutations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Executed action with result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowAction"
+        "409":
+          description: Action not in approved state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+        "422":
+          description: Execution failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
   /dashboard/stats:
     get:
       operationId: getDashboardStats
