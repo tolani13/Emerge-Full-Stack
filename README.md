@@ -1,0 +1,156 @@
+# Emergent Chaos Foundry
+
+**Industrial Ontology OS for manufacturing operations.**
+
+Model every machine, order, supplier, risk, and relationship as a live knowledge graph. Detect failures, trace impact paths, govern decisions, and prepare for AI augmentation — all without spreadsheets or phone calls.
+
+---
+
+## What it does
+
+- **Operational knowledge graph** — 21 entity types and 18 relationship types model your full production environment
+- **Live risk engine** — deterministic rule-based findings across 6 categories (blocked orders, machine downtime, supplier gaps, missing data, unresolved incidents, high-priority risks)
+- **Governance layer** — typed workflow actions with maker-checker review and an append-only audit trail
+- **AI-ready layer** — 10 prompt templates, context builder, dry-run preview, and simulated outputs; zero external AI calls
+- **CSV pipeline** — import any entity or relationship from an ERP, MES, or CMMS CSV export
+
+## Demo scenario
+
+The app ships with a complete **Apex Metal Works** scenario:
+
+- **Laser Cutter 1** is DOWN (servo fault) → blocks **PO-2001** → threatens **SO-1001** (Industrial Dust Systems Co., due in 6 days)
+- **DEC-001** — backup routing via Press Brake 2 — is pending approval
+- **Supplier gap** — Backup Steel Supplier exists but has no qualified material links
+- **Weld Cell 3** — quality warning, active QA hold on Reducer Assembly batch
+- **4 risk findings** (critical → medium), 1 open incident, 1 pending decision, 8 audit events
+
+---
+
+## Quick start
+
+### Prerequisites
+
+- Node.js 20+ with pnpm 9+
+- PostgreSQL 15+ (or the Replit built-in DB)
+
+### 1. Install dependencies
+
+```bash
+pnpm install
+```
+
+### 2. Set environment variables
+
+```bash
+DATABASE_URL=postgresql://user:password@host:5432/dbname
+PORT=8080          # API server port
+```
+
+### 3. Run database migrations
+
+```bash
+pnpm --filter @workspace/api-server run db:push
+```
+
+### 4. Start the servers
+
+**API server** (port 8080):
+```bash
+pnpm --filter @workspace/api-server run dev
+```
+
+**Frontend** (port auto-assigned):
+```bash
+pnpm --filter @workspace/emerge run dev
+```
+
+### 5. Load the demo scenario
+
+```bash
+curl -X POST localhost:8080/api/import/seed
+```
+
+Or use the **Reset Demo** button on the **Data Pipeline Center** page.
+
+---
+
+## Project structure
+
+```
+artifacts/
+  api-server/         Express 5 + Drizzle ORM backend
+  emerge/             React 19 + Vite + Tailwind CSS frontend
+lib/
+  api-spec/           OpenAPI 3.1 spec (source of truth for types)
+  api-client-react/   Generated TanStack Query hooks (from Orval)
+  api-zod/            Generated Zod validators (from Orval)
+  db/                 Drizzle schema, migrations
+scripts/              Utility scripts
+```
+
+## Architecture
+
+| Layer | Tech |
+|---|---|
+| Frontend | React 19, Vite, Wouter, TanStack Query, Tailwind CSS 4, Radix UI, Shadcn |
+| API | Express 5, Zod, Pino |
+| ORM | Drizzle ORM |
+| Database | PostgreSQL 15 |
+| API contract | OpenAPI 3.1 → Orval codegen |
+| Graph | Custom force-simulation SVG (no D3 dependency) |
+| Risk engine | Deterministic rule functions, zero ML |
+| AI layer | Prompt templates + context builder; zero external API calls |
+
+---
+
+## Pages
+
+| Path | Page |
+|---|---|
+| `/` | Command Dashboard |
+| `/graph` | Ontology Graph (force-simulation) |
+| `/entities` | Entity Registry |
+| `/entities/:id` | Entity Detail |
+| `/relationships` | Relationship Manager |
+| `/pipeline` | Data Pipeline Center (CSV import + demo reset) |
+| `/risks` | Risk Review (12 findings across 6 categories) |
+| `/actions` | Action Center (maker-checker workflow) |
+| `/briefing` | Executive Briefing (live narrative) |
+| `/audit` | Audit Log |
+| `/intelligence` | Ontology Intelligence Lab |
+| `/settings` | Settings |
+| `/about` | About & Concepts |
+
+---
+
+## Key API routes
+
+```
+GET  /api/dashboard/stats          Dashboard KPIs
+GET  /api/graph/data               Full graph (nodes + edges)
+GET  /api/objects                  Entity list (filterable)
+GET  /api/objects/:id              Entity detail
+GET  /api/links                    Relationship list
+GET  /api/risks/findings           Risk findings (rule-based)
+GET  /api/briefing                 Executive briefing narrative
+GET  /api/workflow-actions         Workflow action queue
+POST /api/workflow-actions/:id/review   Approve or reject action
+GET  /api/audit-events             Immutable audit trail
+GET  /api/intelligence/templates   Prompt template registry
+GET  /api/intelligence/context/:id Context assembly for entity
+POST /api/intelligence/preview     Dry-run prompt preview
+GET  /api/intelligence/simulate/:objectId/:templateId  Simulated output
+POST /api/import/seed              Reset demo scenario
+POST /api/import/entities          CSV entity import (preview or commit)
+POST /api/import/relationships     CSV relationship import
+```
+
+Full reference: see `API.md`.
+
+---
+
+## Resetting the demo
+
+Any time during a demo, navigate to **Data Pipeline Center** → click **Reset Demo** (header) or **Reset to Demo Scenario** (Overview tab). This wipes all data and reloads the full Apex Metal Works scenario in ~300ms.
+
+See `DEMO_SCRIPT.md` for 3-minute, 7-minute, and 15-minute demo walkthroughs.

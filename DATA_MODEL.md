@@ -1,112 +1,197 @@
 # DATA_MODEL.md — Emergent Chaos Foundry
 
-## Database Tables
-
-### `objects` — All ontology object instances
-
-| Column       | Type      | Notes                                               |
-|-------------|-----------|-----------------------------------------------------|
-| id           | serial PK |                                                     |
-| type_key     | text      | References an ObjectType key (e.g. "machine")       |
-| name         | text      | Human-readable name                                 |
-| description  | text      | Optional description                                |
-| status       | text      | active, inactive, warning, critical, archived       |
-| owner        | text      | Responsible person or team                          |
-| tags         | jsonb     | Array of string tags                                |
-| properties   | jsonb     | Type-specific fields (varies by object type)        |
-| risk_score   | integer   | Computed 0–100 risk score                           |
-| link_count   | integer   | Denormalized count of relationships                 |
-| created_at   | timestamp |                                                     |
-| updated_at   | timestamp |                                                     |
-
-### `links` — Relationships between objects
-
-| Column         | Type      | Notes                                             |
-|---------------|-----------|---------------------------------------------------|
-| id             | serial PK |                                                   |
-| link_type_key  | text      | References a LinkType key (e.g. "contains")       |
-| from_object_id | integer   | FK → objects.id (CASCADE DELETE)                  |
-| to_object_id   | integer   | FK → objects.id (CASCADE DELETE)                  |
-| properties     | jsonb     | Optional relationship-specific properties          |
-| created_at     | timestamp |                                                   |
-
-### `actions` — Audit log
-
-| Column      | Type      | Notes                                              |
-|------------|-----------|-----------------------------------------------------|
-| id          | serial PK |                                                     |
-| action_type | text      | create, update, delete, link, unlink, status_change, import |
-| object_id   | integer   | Nullable — the object this action pertains to       |
-| object_name | text      | Snapshot of the name at time of action              |
-| object_type | text      | Snapshot of the type at time of action              |
-| description | text      | Human-readable action description                   |
-| actor       | text      | Who performed the action (user, system)             |
-| metadata    | jsonb     | Additional context (changed fields, linked IDs, etc.) |
-| created_at  | timestamp |                                                     |
+Database: PostgreSQL. ORM: Drizzle. Schema defined in `lib/db/src/schema.ts`.
 
 ---
 
-## Object Types (Static Configuration)
+## Tables
 
-Object types are defined in code (`src/routes/objectTypes.ts`) and served via `GET /api/object-types`. Each type defines a `propertySchema` describing the JSONB fields that belong to instances of that type.
+### `object_types` — Entity type definitions
 
-| Type Key    | Label          | Domain Role                                         |
-|------------|----------------|-----------------------------------------------------|
-| facility    | Facility       | Physical plant or warehouse location                |
-| work_center | Work Center    | Operational area within a facility                  |
-| machine     | Machine        | Physical equipment or production asset              |
-| process     | Process        | Manufacturing operation or step                     |
-| material    | Material       | Raw material or input component                     |
-| part        | Part           | Manufactured or purchased assembly                  |
-| supplier    | Supplier       | External vendor                                     |
-| customer    | Customer       | End buyer or OEM                                    |
-| order       | Order          | Production or purchase order                        |
-| risk        | Risk           | Operational, supply, or quality risk                |
-| incident    | Incident       | Quality escape, safety event, or disruption         |
-| document    | Document       | Specification, procedure, or drawing                |
-| decision    | Decision       | Recorded operational decision with rationale        |
+| Column          | Type    | Notes                                          |
+|----------------|---------|------------------------------------------------|
+| id             | serial  | Primary key                                    |
+| name           | text    | Human-readable name (e.g. "Machine")           |
+| slug           | text    | Unique URL-safe identifier (e.g. "machine")    |
+| category       | text    | Grouping: Infrastructure, Operations, Supply Chain, Commercial, People, Governance, Intelligence |
+| icon           | text    | Lucide icon name                               |
+| color          | text    | Hex color for graph visualization              |
+| description    | text    | What this type represents                      |
+| property_schema| jsonb   | JSON Schema for type-specific properties       |
+| created_at     | timestamptz | Auto-set                                  |
+
+**21 built-in object types**: facility, department, work_center, machine, tooling, process, material, purchased_component, manufactured_part, supplier, customer, sales_order, production_order, shipment, employee_role, risk, incident, document, decision, metric, rule
 
 ---
 
-## Link Types (Static Configuration)
+### `objects` — All entity instances
 
-Link types are defined in code (`src/routes/linkTypes.ts`) and served via `GET /api/link-types`.
-
-| Key             | Label           | Semantics                                         |
-|----------------|-----------------|---------------------------------------------------|
-| contains        | Contains        | Facility → WorkCenter/Machine                     |
-| houses          | Houses          | WorkCenter → Machine                              |
-| executes        | Executes        | Machine → Process                                 |
-| produces        | Produces        | Process → Part/Material                           |
-| consumes        | Consumes        | Process → Material                                |
-| supplied_by     | Supplied By     | Material/Part → Supplier                          |
-| ordered_by      | Ordered By      | Order → Customer                                  |
-| orders          | Orders          | Order → Part                                      |
-| affects         | Affects         | Risk/Incident → any operational object            |
-| mitigated_by    | Mitigated By    | Risk → Decision/Document                          |
-| governed_by     | Governed By     | Process/Part/Machine → Document                   |
-| depends_on      | Depends On      | Process/Order → Process/Material/Part/Supplier    |
-| triggered       | Triggered       | Incident → Risk/Process/Machine                   |
-| investigated_by | Investigated By | Incident → Decision                               |
-| relates_to      | Relates To      | Generic — any object to any object                |
+| Column           | Type    | Notes                                             |
+|-----------------|---------|---------------------------------------------------|
+| id              | serial  | Primary key                                       |
+| object_type_id  | integer | FK → object_types.id                             |
+| name            | text    | Entity name                                       |
+| description     | text    | Optional description                              |
+| status          | text    | active, warning, critical, down, blocked, delayed, inactive, archived, pending |
+| lifecycle_state | text    | active, proposed, approved, deprecated, archived  |
+| owner           | text    | Responsible person or team                        |
+| location        | text    | Physical or logical location                      |
+| external_id     | text    | Unique ID from source system (ERP, MES, etc.)     |
+| risk_score      | integer | 0–100, computed or manually set                   |
+| priority        | text    | critical, high, medium, low                       |
+| confidence_score| integer | 0–100, data confidence                            |
+| link_count      | integer | Denormalized count of relationships (updated on link create/delete) |
+| properties_json | jsonb   | Type-specific properties (validated against object_type.property_schema) |
+| tags_json       | jsonb   | Array of string tags                              |
+| created_at      | timestamptz | Auto-set                                     |
+| updated_at      | timestamptz | Auto-updated                                 |
 
 ---
 
-## Demo Data — Automotive Manufacturing Scenario
+### `link_types` — Relationship type definitions
 
-The seed dataset (`POST /api/import/seed`) creates a complete industrial ontology representing an automotive parts manufacturer:
+| Column        | Type    | Notes                                        |
+|--------------|---------|----------------------------------------------|
+| id           | serial  | Primary key                                  |
+| name         | text    | Human-readable (e.g. "Located In")           |
+| slug         | text    | Unique identifier (e.g. "located_in")        |
+| description  | text    | What this relationship means                 |
+| is_directional| boolean | True = from → to has meaning                |
+| cardinality  | text    | one_to_one, one_to_many, many_to_one, many_to_many |
+| created_at   | timestamptz |                                          |
 
-**Facilities:** Detroit Assembly Plant, Monterrey Stamping Facility  
-**Work Centers:** Powertrain Assembly, Body Weld (critical), Quality Inspection  
-**Machines:** FANUC R-2000iB Welding Robot (critical), Komatsu 400T Press (warning), Zeiss CMM  
-**Processes:** Engine Block Machining, Body Panel Stamping, Spot Weld Assembly (critical)  
-**Materials:** AHSS 780 Steel Coil, A380 Aluminum Alloy  
-**Parts:** Door Inner Panel LH, Engine Mount Bracket  
-**Suppliers:** ArcelorMittal NA (warning/single-source), Nemak Monterrey  
-**Customers:** Ford Motor Company  
-**Orders:** WO-2024-1847 Body Panels, PO-2024-0392 AHSS Steel  
-**Risks:** Single-Source Steel Supply (critical, score 88), Welding Robot Downtime (critical, score 82), Monterrey Labor Action  
-**Incidents:** INC-2024-0081 Panel Dimensional Escape  
-**Decisions:** DEC-2024-047 Dual-Source Steel Qualification  
+**18 built-in link types**: located_in, owns, assigned_to, depends_on, supplies, consumes, produces, routes_through, blocks, risks, fulfills, ships_to, caused_by, documented_by, decided_by, measured_by, replaces, related_to
 
-**29 relationships** connect these objects into a navigable operational graph.
+---
+
+### `links` — Relationship instances
+
+| Column          | Type    | Notes                                         |
+|----------------|---------|-----------------------------------------------|
+| id             | serial  | Primary key                                   |
+| link_type_id   | integer | FK → link_types.id                           |
+| from_object_id | integer | FK → objects.id (CASCADE DELETE)              |
+| to_object_id   | integer | FK → objects.id (CASCADE DELETE)              |
+| description    | text    | Optional human note on this specific link     |
+| strength       | integer | 0–100, relationship strength                  |
+| confidence_score| integer| 0–100, data confidence                        |
+| source_system  | text    | Origin system (SAP, MES, manual, etc.)        |
+| properties_json| jsonb   | Link-specific properties                      |
+| created_at     | timestamptz |                                           |
+
+---
+
+### `action_types` — Workflow action type definitions
+
+| Column        | Type    | Notes                                          |
+|--------------|---------|------------------------------------------------|
+| id           | serial  | Primary key                                    |
+| name         | text    | Human-readable (e.g. "Mark Machine Down")      |
+| slug         | text    | Unique identifier (e.g. "mark_machine_down")   |
+| description  | text    | What this action does                          |
+| requires_review| boolean| True = must go through review before executing|
+| created_at   | timestamptz |                                            |
+
+---
+
+### `workflow_actions` — Action queue (maker-checker)
+
+| Column          | Type    | Notes                                           |
+|----------------|---------|--------------------------------------------------|
+| id             | serial  | Primary key                                      |
+| action_type_id | integer | FK → action_types.id                            |
+| target_object_id| integer| FK → objects.id (nullable)                      |
+| status         | text    | draft, pending_review, approved, rejected, completed, failed |
+| requested_by   | text    | Name of requester                                |
+| reviewed_by    | text    | Name of reviewer (nullable)                      |
+| payload_json   | jsonb   | Action parameters                                |
+| result_json    | jsonb   | Execution result (before/after state)            |
+| created_at     | timestamptz | Auto-set                                    |
+| reviewed_at    | timestamptz | Set on review                               |
+| completed_at   | timestamptz | Set on completion                           |
+
+---
+
+### `audit_events` — Immutable event log
+
+| Column     | Type    | Notes                                              |
+|-----------|---------|-----------------------------------------------------|
+| id        | serial  | Primary key                                         |
+| event_type| text    | seed.completed, object.status_changed, link.created, action.approved, risk.escalated, incident.created, etc. |
+| actor     | text    | Who triggered this event                            |
+| object_id | integer | FK → objects.id (nullable)                         |
+| link_id   | integer | FK → links.id (nullable)                           |
+| action_id | integer | FK → workflow_actions.id (nullable)                |
+| summary   | text    | Human-readable event summary                        |
+| before_json| jsonb  | State before the change (nullable)                  |
+| after_json | jsonb  | State after the change (nullable)                   |
+| created_at | timestamptz | Auto-set. **Never updated.**                  |
+
+**Invariant**: `audit_events` is insert-only. No UPDATE or DELETE is ever issued against this table.
+
+---
+
+### `imports` — Import job records
+
+| Column      | Type    | Notes                                             |
+|------------|---------|---------------------------------------------------|
+| id         | serial  | Primary key                                       |
+| import_type| text    | entities, relationships, seed                     |
+| status     | text    | pending, processing, completed, partial, failed   |
+| total_rows | integer |                                                   |
+| valid_rows | integer |                                                   |
+| error_rows | integer |                                                   |
+| created_at | timestamptz |                                               |
+| completed_at| timestamptz|                                              |
+
+### `import_rows` — Row-level validation detail
+
+| Column     | Type    | Notes                                              |
+|-----------|---------|-----------------------------------------------------|
+| id        | serial  |                                                     |
+| import_id | integer | FK → imports.id                                    |
+| row_number| integer |                                                     |
+| status    | text    | valid, invalid                                      |
+| summary   | text    | Row description                                     |
+| errors_json| jsonb  | Array of validation error strings                   |
+| data_json  | jsonb  | Parsed row data                                     |
+
+---
+
+### `saved_views` — Persisted UI filter state
+
+| Column    | Type    | Notes                                              |
+|----------|---------|-----------------------------------------------------|
+| id       | serial  |                                                     |
+| name     | text    | User-visible name                                   |
+| view_type| text    | entity_registry, graph                              |
+| config_json| jsonb | Filter/config payload                              |
+| created_at| timestamptz |                                                |
+
+---
+
+## Status Values
+
+| Status    | Meaning |
+|----------|---------|
+| active   | Fully operational |
+| warning  | Needs attention, still running |
+| critical | Severely degraded, immediate attention required |
+| down     | Offline, not producing |
+| blocked  | Cannot proceed due to upstream dependency |
+| delayed  | Behind schedule |
+| pending  | Awaiting approval or action |
+| inactive | Not in use but not archived |
+| archived | Retired, kept for history |
+
+---
+
+## Seed Data — Apex Metal Works
+
+The demo scenario (loaded via `POST /api/import/seed`) inserts:
+- 21 object types, 18 link types, 10 action types
+- 42 objects: 1 facility, 3 departments, 5 work centers, 4 machines, 3 materials, 1 purchased component, 4 manufactured parts, 3 suppliers, 3 customers, 2 sales orders, 3 production orders, 4 risks, 1 incident, 1 decision, 2 documents, 2 metrics
+- 58 links across all 18 link type categories
+- 5 workflow actions (3 completed, 2 pending_review)
+- 8 audit events
+- 6 saved views

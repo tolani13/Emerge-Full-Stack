@@ -2,95 +2,145 @@
 
 ## Product Summary
 
-Emergent Chaos Foundry is an Industrial Ontology Operating System for manufacturing operations. It lets operations leaders model a real company as a graph of connected operational objects — facilities, machines, processes, suppliers, risks, decisions — and analyze the dependencies, risks, and bottlenecks across them.
+Emergent Chaos Foundry is an **Industrial Ontology OS** for manufacturing operations. It lets operations leaders model a real company as a graph of connected operational objects — facilities, machines, processes, suppliers, risks, decisions — and analyze the dependencies, risks, and bottlenecks across them.
+
+## Current Status: MVP Complete
+
+All core features are built, seeded, and demo-ready. See `DEMO_SCRIPT.md` for 3/7/15-minute walkthroughs.
+
+---
 
 ## Architecture
 
-### Frontend
-- React + Vite (TypeScript)
+### Frontend (`artifacts/emerge`)
+- React 19 + Vite 7 (TypeScript)
 - Wouter for client-side routing
-- TanStack React Query for server state
-- Shadcn/ui component library
-- Tailwind CSS (dark industrial theme, amber accent)
+- TanStack React Query for server state and caching
+- Shadcn/ui + Radix UI component primitives
+- Tailwind CSS 4 (dark industrial theme, amber accent)
 - Framer Motion for transitions
-- Force-simulation SVG graph for the Graph Explorer
+- Custom force-simulation SVG graph (no D3 dependency)
 
-### Backend
+### Backend (`artifacts/api-server`)
 - Express 5 (Node.js / TypeScript)
 - PostgreSQL via Drizzle ORM
-- Zod for request validation
-- Pino for structured logging
+- Zod for request/response validation
+- Pino for structured JSON logging
 - esbuild bundler
 
-### API Layer
-- OpenAPI 3.1 spec in `lib/api-spec/openapi.yaml`
-- Orval codegen for React Query hooks (`lib/api-client-react`) and Zod validators (`lib/api-zod`)
+### API Layer (`lib/api-spec`, `lib/api-client-react`, `lib/api-zod`)
+- OpenAPI 3.1 spec as source of truth
+- Orval codegen for React Query hooks and Zod validators
+- Contract-first: every endpoint is typed end-to-end
 
-## Application Layers
+---
 
-### 1. Data Intake
-- CSV import with field mapping (`POST /api/import/csv`)
-- Manual record creation via Entity Registry forms
-- Seed demo data (`POST /api/import/seed`) — complete automotive manufacturing scenario
+## Feature Inventory
 
-### 2. Ontology Layer
-- 13 object types: facility, work_center, machine, process, material, part, supplier, customer, order, risk, incident, document, decision
-- 15 link types with directional semantics (contains, houses, executes, produces, consumes, supplied_by, etc.)
-- Objects store type-specific properties as JSONB
-- Tags and status fields on all objects
+### 1. Data Model
 
-### 3. Action Layer
-- Every CRUD operation writes an audit entry to the `actions` table
-- Audit log surfaced in the Action Center and on each object's detail page
+**21 object types** across 5 categories:
+- Infrastructure: Facility, Department
+- Operations: Work Center, Machine, Tooling, Process
+- Supply Chain: Material, Purchased Component, Manufactured Part, Supplier
+- Commercial: Customer, Sales Order, Production Order, Shipment
+- People: Employee Role
+- Governance: Risk, Incident, Document, Decision
+- Intelligence: Metric, Rule
 
-### 4. Function/Rules Layer
-- Risk scoring: stored as `risk_score` integer (0–100) on each object
-- Bottleneck detection: link density + status + risk score composite scoring
-- Missing link detection: objects with no relationships, risks with no targets, machines with no processes
-- Risk summary: high/medium/low groupings, per-type averages
+**18 link types** with direction and cardinality:
+Located In, Owns, Assigned To, Depends On, Supplies, Consumes, Produces, Routes Through, Blocks, Risks, Fulfills, Ships To, Caused By, Documented By, Decided By, Measured By, Replaces, Related To
 
-### 5. Application Layer
-- `/` — Dashboard (stats, top risks, recent activity, objects by type)
-- `/entities` — Entity Registry (searchable, filterable, all types)
-- `/entities/:id` — Object Detail (properties, links, audit trail)
-- `/graph` — Graph Explorer (SVG force simulation, type/root filters)
-- `/relationships` — Relationship Manager (create/delete links)
-- `/risks` — Risk Review (summary, bottlenecks, missing links)
-- `/actions` — Action Center (full audit log)
-- `/import` — Import Center (CSV, seed demo)
-- `/settings` — Settings (object type and link type definitions)
+**10 workflow action types**:
+Mark Machine Down, Restore Machine, Block Production Order, Release Production Order, Escalate Risk, Resolve Risk, Add Supplier Dependency, Assign Owner, Approve Decision, Archive Object
 
-### 6. AI-Ready Layer (Placeholder)
-- Architecture reserved in Settings page
-- Prompt templates and explainers documented but not executed
-- All AI actions designed to be reviewable before application
+### 2. Application Pages
 
-## Key Commands
+| Page | Status |
+|---|---|
+| Command Dashboard | ✅ Complete |
+| Ontology Graph | ✅ Complete (force simulation, 42 nodes, 58 edges) |
+| Entity Registry | ✅ Complete (search, filter, sort) |
+| Entity Detail | ✅ Complete (properties, links, audit, workflow) |
+| Relationship Manager | ✅ Complete |
+| Data Pipeline Center | ✅ Complete (entity + relationship CSV import, demo reset) |
+| Risk Review | ✅ Complete (12 findings, 6 categories, deterministic) |
+| Action Center | ✅ Complete (maker-checker, approve/reject) |
+| Executive Briefing | ✅ Complete (live narrative from ontology) |
+| Audit Log | ✅ Complete (filterable, expandable, linked to objects) |
+| Ontology Intelligence Lab | ✅ Complete (10 templates, context builder, dry run, simulation) |
+| Settings | ✅ Complete |
+| About | ✅ Complete |
 
-```bash
-# Run API server (development)
-pnpm --filter @workspace/api-server run dev
+### 3. Risk Engine
 
-# Run frontend (development)
-pnpm --filter @workspace/emerge run dev
+6 finding categories (deterministic, zero ML):
+1. Blocked Orders — production orders in blocked status
+2. Machine Downtime Impact — machines in DOWN status
+3. High-Priority Risks — risk objects with critical/high priority
+4. Supplier Dependency Gaps — materials with no supplier link
+5. Missing Material Links — manufactured parts with no consumption chain
+6. Unresolved Incidents — incidents still in active status
 
-# Push DB schema changes
-pnpm --filter @workspace/db run push
+Each finding includes: severity, category, title, trigger reason, affected object, recommended action, confidence score.
 
-# Regenerate API hooks from OpenAPI spec
-pnpm --filter @workspace/api-spec run codegen
-```
+### 4. Governance Layer
 
-## File Structure
+- Workflow actions with `requiresReview` flag for maker-checker enforcement
+- Review endpoint records reviewer name, timestamp, and decision
+- All writes create immutable audit events
+- Audit log is append-only (no deletes or updates)
 
-```
-artifacts/
-  api-server/src/routes/   — All API route handlers
-  emerge/src/pages/        — Frontend pages
-  emerge/src/components/   — Shared UI components
-lib/
-  api-spec/openapi.yaml    — Single source of truth for API contract
-  api-client-react/        — Generated React Query hooks
-  api-zod/                 — Generated Zod validation schemas
-  db/src/schema/           — Drizzle ORM table definitions
-```
+### 5. Intelligence Lab
+
+- 10 prompt templates across 6 categories (Impact Analysis, Risk Intelligence, Supply Chain, Data Quality, Reporting, Governance)
+- Context builder: assembles object + all links + risks + orders + suppliers + audit events + impact path
+- Dry-run preview: renders full prompt with token estimate, no external API call
+- Simulated output: deterministic demo output, clearly labelled SIMULATED
+- 5-guardrail architecture: observation-only output, human-in-loop, no autonomous writes, auditability, scope control
+
+### 6. Data Pipeline
+
+- CSV entity import: validates, previews, commits
+- CSV relationship import: validates external IDs, previews, commits
+- Import history with row-level validation detail
+- Sample templates for all object types
+- Demo reset: wipes and reloads full scenario in ~300ms
+
+---
+
+## Demo Scenario — Apex Metal Works
+
+42 objects, 58 relationships:
+- **1 machine DOWN** (Laser Cutter 1 — servo fault)
+- **1 blocked production order** (PO-2001 — Duct Branch Assembly)
+- **1 blocked sales order** (SO-1001 — Industrial Dust Systems Co., due in 6 days)
+- **4 risk findings** (critical, high, high, medium)
+- **1 open incident** (INC-001 — Laser Cutter 1 downtime)
+- **1 pending decision** (DEC-001 — approve backup routing via Press Brake 2)
+- **2 pending workflow actions** (approve decision, release production order)
+- **8 audit events** (machine down → order blocked → risk escalated → incident opened → actions submitted)
+- **Supplier gap** — Backup Steel Supplier exists with 0 supply links (not yet qualified)
+- **Missing material link** — Welded Transition has no material consumption chain
+
+---
+
+## Known Limitations (MVP)
+
+- Graph performance: force simulation may be slow with 200+ nodes (no virtualization)
+- No real-time updates: all data is polling-based via TanStack Query staleTime
+- No user auth: single-tenant, no login required (by design for demo)
+- No real AI calls: intelligence layer is demonstration-only
+- CSV import doesn't support update-in-place (insert only)
+
+---
+
+## Next Build Steps (Priority Order)
+
+1. **Graph performance** — virtualize large graphs, add clustering by category
+2. **CSV update mode** — upsert by externalId to enable incremental sync from ERP/MES
+3. **Real LLM integration** — connect intelligence layer to OpenAI/Anthropic with guardrail enforcement
+4. **Multi-tenant auth** — add Clerk or Replit Auth for user isolation
+5. **Saved graph views** — persist graph layout (positions) per user
+6. **Webhook ingestion** — real-time object status updates from machines/SCADA
+7. **Export** — PDF briefing export, graph PNG export

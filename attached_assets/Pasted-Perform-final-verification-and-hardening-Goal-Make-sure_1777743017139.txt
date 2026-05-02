@@ -1,0 +1,132 @@
+Perform final verification and hardening.
+
+Goal:
+Make sure the app works as a demoable MVP and does not collapse during presentation.
+
+Run through these checks:
+
+1. App startup
+- App starts without console-breaking errors.
+- Database initializes.
+- Seed data loads.
+- README setup instructions are accurate.
+
+2. Navigation
+Verify every page loads:
+- Command Dashboard
+- Ontology Graph
+- Entity Registry
+- Relationship Manager
+- Data Pipeline Center
+- Risk Review
+- Action Center
+- Executive Briefing
+- Audit Log
+- Settings
+- About
+- Ontology Intelligence Lab
+
+3. API checks
+Verify routes return valid JSON:
+- /api/object-types
+- /api/objects
+- /api/link-types
+- /api/links
+- /api/ontology/graph
+- /api/dashboard/summary
+- /api/risk/findings
+- /api/actions
+- /api/audit-events
+- /api/intelligence/context/:objectId
+
+4. Data checks
+Verify seed data includes:
+- machine down
+- blocked order
+- supplier dependency gap
+- missing material link
+- high-priority risk
+- unresolved incident
+- pending decision
+- meaningful relationships
+
+5. Graph checks
+Verify:
+- nodes render
+- edges render
+- clicking node opens details
+- filters work
+- critical/down/blocked statuses are visually clear
+
+6. Risk checks
+Verify Risk Review detects:
+- blocked order
+- machine downtime impact
+- missing material link
+- missing supplier chain
+- bottleneck work center
+- high-priority risk
+- unknown status
+- unresolved incident
+- stale decision
+- weak confidence link
+
+7. Action checks
+Verify:
+- create action
+- approve action
+- reject action
+- execute action
+- audit event created
+- before/after state recorded
+- invalid action fails safely
+
+8. Import checks
+Verify:
+- sample CSV template visible
+- CSV validation works
+- errors display clearly
+- valid rows import
+- import history records result
+
+9. Executive demo checks
+Verify the Executive Briefing explains:
+- what is happening
+- why it matters
+- affected orders/customers
+- recommended next action
+- data confidence issues
+
+10. AI-ready checks
+Verify:
+- prompt templates exist
+- context builder works
+- prompt preview shows real ontology context
+- no paid AI API is called
+- simulated outputs are clearly labeled
+
+11. Documentation checks
+Update:
+- README.md
+- BUILD_PLAN.md
+- DATA_MODEL.md
+- API.md
+- DEMO_SCRIPT.md
+
+12. Final cleanup
+- Remove unused files.
+- Remove broken placeholder routes.
+- Remove fake data not connected to database.
+- Fix obvious UI bugs.
+- Fix console errors.
+- Make naming consistent.
+- Keep scope stable.
+
+Final output:
+Give me a concise build report with:
+- what was built
+- what works
+- what is incomplete
+- known risks
+- how to demo it
+- next best build step
