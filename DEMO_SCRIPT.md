@@ -59,16 +59,23 @@
    - Point to RSK-003: *"Missing material link on Welded Transition — risk analysis may be incomplete for this part."*
    - "This is a data-quality gap the system detected automatically. No one wrote this rule specifically for Welded Transition."
 
-5. **Action Center** (`/actions`)
+5. **Object Explorer** (`/explorer`)
+   - Filter to `status: blocked` + `type: production_order` → one result, PO-2001, risk score 92.
+   - Click the row → right-side detail drawer slides in: shows inbound/outbound links, audit trail, integration buttons.
+   - Click "Open Full Detail" → entity detail page.
+   - Back in Explorer: select Laser Cutter 1 + Cutting Work Center → Compare. Show inbound/outbound counts side-by-side.
+   - Export selected as CSV. "Any analyst can pull a structured export in one click — no API access needed."
+
+6. **Action Center** (`/actions`)
    - Show completed actions (machine marked down at 06:30, order blocked at 07:15).
    - Show pending: **Approve DEC-001** and **Release PO-2001**.
    - Approve DEC-001. The audit log entry appears immediately.
 
-6. **Executive Briefing** (`/briefing`)
+7. **Executive Briefing** (`/briefing`)
    - Show auto-generated narrative. Point to: operational state, attention items, dependency exposure, decision queue.
    - "Generated from live ontology data every time you load it. No templates, no manual writing."
 
-7. **Intelligence Lab** (`/intelligence`)
+8. **Intelligence Lab** (`/intelligence`)
    - **Dry Run** tab → select Laser Cutter 1, template "Entity Impact Summary" → Generate Prompt Preview.
    - Show rendered prompt with context summary (inbound links, outbound links, risk findings, impact depth).
    - Click **Simulated Output** — clearly labelled SIMULATED.
@@ -82,8 +89,15 @@
 
 ### Part 1: Data Model (3 min)
 
-- Open **Entity Registry** (`/entities`). Show all object types: facility, department, work center, machine, material, supplier, customer, order, risk, incident, decision.
-- Filter by type "Machine". Show Laser Cutter 1 (down), Press Brake 2 (active), Weld Cell 3 (warning), Assembly Station 1 (active).
+- Open **Object Explorer** (`/explorer`). This is the walk-up analysis interface.
+  - The summary strip at the top reads live: "42 objects · 11 high-risk · 9 blocked/down · 2 isolated."
+  - Filter by type "Machine" — instantly shows 4 machines with their statuses, risk scores, and link counts.
+  - Switch to "blocked" status filter — see the 4 blocked/down objects sorted by risk score.
+  - Search "laser" — 11 objects found because descriptions, tags, and external IDs all searched simultaneously.
+  - Select Laser Cutter 1 + PO-2001 → click **Compare** → side-by-side property comparison with link counts, risk scores, and recent audit events.
+  - "Every analyst question that used to be a phone call or a spreadsheet is now 3 clicks."
+
+- Open **Entity Registry** (`/entities`). Show all 21 object types.
 - "Every entity has: a typed property schema, lifecycle state, operational status, risk score, link count, and confidence score. Relationships are first-class objects with their own type, direction, cardinality, and strength."
 
 - Open **Relationship Manager** (`/relationships`). Show link types: Located In, Blocks, Fulfills, Supplies, Routes Through, Risks.

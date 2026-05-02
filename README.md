@@ -111,6 +111,7 @@ scripts/              Utility scripts
 | `/graph` | Ontology Graph (force-simulation) |
 | `/entities` | Entity Registry |
 | `/entities/:id` | Entity Detail |
+| `/explorer` | Object Explorer (search, filter, compare, export) |
 | `/relationships` | Relationship Manager |
 | `/pipeline` | Data Pipeline Center (CSV import + demo reset) |
 | `/risks` | Risk Review (12 findings across 6 categories) |
@@ -136,6 +137,10 @@ GET  /api/briefing                 Executive briefing narrative
 GET  /api/workflow-actions         Workflow action queue
 POST /api/workflow-actions/:id/review   Approve or reject action
 GET  /api/audit-events             Immutable audit trail
+GET  /api/explorer/search           Advanced multi-filter object search
+GET  /api/explorer/summary         Aggregate stats for filtered result set
+POST /api/explorer/compare         Side-by-side object comparison
+GET  /api/explorer/filter-options  Available filter values (types, owners, locations)
 GET  /api/intelligence/templates   Prompt template registry
 GET  /api/intelligence/context/:id Context assembly for entity
 POST /api/intelligence/preview     Dry-run prompt preview

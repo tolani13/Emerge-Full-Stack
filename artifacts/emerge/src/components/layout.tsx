@@ -16,6 +16,7 @@ import {
   Hexagon,
   Radio,
   Brain,
+  Telescope,
 } from "lucide-react";
 
 interface LayoutProps {
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { href: "/",          label: "Command Dashboard",    icon: LayoutDashboard },
   { href: "/graph",     label: "Ontology Graph",        icon: Globe },
   { href: "/entities",  label: "Entity Registry",       icon: Box },
+  { href: "/explorer",  label: "Object Explorer",       icon: Telescope },
   { href: "/relationships", label: "Relationship Manager", icon: GitMerge },
   { href: "/pipeline",  label: "Data Pipeline Center",  icon: Database },
   { href: "/risks",     label: "Risk Review",           icon: AlertTriangle },

@@ -1,0 +1,108 @@
+Prompt 13 — Build Emergent Object Explorer
+
+Add a module called “Object Explorer.”
+
+Goal:
+Create a walk-up exploration tool for users to search, filter, compare, save, and analyze ontology objects.
+
+Concept:
+This is inspired by Palantir-style object exploration, but it must be original and must not copy Palantir branding or UI.
+
+Required page:
+Navigation item: Object Explorer
+
+Core features:
+1. Universal object search
+- Search across all ontology objects.
+- Search fields:
+  - name
+  - description
+  - external_id
+  - owner
+  - location
+  - tags
+  - properties_json
+- Show results as both table and card view.
+
+2. Advanced filters
+- Object type
+- Status
+- Lifecycle state
+- Priority
+- Owner
+- Location
+- Source system
+- Confidence score range
+- Has incoming links
+- Has outgoing links
+- Has open risks
+- Has audit events
+- Is missing critical relationships
+
+3. Object set builder
+Allow users to select multiple objects and create a temporary “object set.”
+
+Object set actions:
+- Compare selected objects
+- Open selected objects in graph
+- Export selected objects as CSV
+- Save object set as a Saved View
+- Run dependency scan on selected objects
+
+4. Compare objects
+Create a comparison panel showing:
+- basic properties side by side
+- status
+- priority
+- owner
+- linked risks
+- linked orders
+- incoming relationship count
+- outgoing relationship count
+- confidence score
+- recent audit activity
+
+5. Saved explorations
+Use existing saved_views table.
+Users can save:
+- filter config
+- selected object types
+- sort order
+- display mode
+- graph depth setting
+
+6. Exploration summary
+For current search/filter results, show:
+- number of objects
+- count by type
+- count by status
+- high-risk objects
+- blocked/down/delayed objects
+- low-confidence objects
+- objects missing dependencies
+
+7. Integration buttons
+Each result should allow:
+- open detail
+- open in graph
+- run impact scan
+- create action
+- view audit trail
+
+Design:
+- Serious operational analysis interface.
+- Dense but readable.
+- Table/card toggle.
+- Right-side detail drawer.
+- No fake values.
+- All data must come from the existing API/database or new backend endpoints.
+
+Backend:
+Add endpoints if needed:
+- GET /api/explorer/search
+- POST /api/explorer/saved-views
+- GET /api/explorer/saved-views
+- GET /api/explorer/summary
+- POST /api/explorer/compare
+
+Update README and DEMO_SCRIPT.md.

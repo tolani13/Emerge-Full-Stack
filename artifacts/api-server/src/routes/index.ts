@@ -13,6 +13,7 @@ import ontologyRouter from "./ontology";
 import savedViewsRouter from "./savedViews";
 import briefingRouter from "./briefing";
 import intelligenceRouter from "./intelligence";
+import explorerRouter from "./explorer";
 
 const router: IRouter = Router();
 
@@ -57,5 +58,8 @@ router.use("/briefing", briefingRouter);
 
 // Ontology Intelligence Lab
 router.use("/intelligence", intelligenceRouter);
+
+// Object Explorer
+router.use("/explorer", explorerRouter);
 
 export default router;

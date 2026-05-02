@@ -20,6 +20,7 @@ import SettingsPage from "@/pages/settings";
 import ExecutiveBriefing from "@/pages/briefing";
 import About from "@/pages/about";
 import IntelligenceLab from "@/pages/intelligence";
+import ObjectExplorer from "@/pages/explorer";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,6 +47,7 @@ function Router() {
         <Route path="/briefing" component={ExecutiveBriefing} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/intelligence" component={IntelligenceLab} />
+        <Route path="/explorer" component={ObjectExplorer} />
         <Route path="/about" component={About} />
         <Route component={NotFound} />
       </Switch>
