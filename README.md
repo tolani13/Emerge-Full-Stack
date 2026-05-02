@@ -10,6 +10,7 @@ Model every machine, order, supplier, risk, and relationship as a live knowledge
 
 - **Operational knowledge graph** — 21 entity types and 18 relationship types model your full production environment
 - **Live risk engine** — deterministic rule-based findings across 6 categories (blocked orders, machine downtime, supplier gaps, missing data, unresolved incidents, high-priority risks)
+- **Governance Center** — 19-rule ontology quality scanner detecting duplicates, incomplete records, stale decisions, topology gaps, and low-confidence data; tracks flags and cleanup proposals with full audit trail
 - **Governance layer** — typed workflow actions with maker-checker review and an append-only audit trail
 - **AI-ready layer** — 10 prompt templates, context builder, dry-run preview, and simulated outputs; zero external AI calls
 - **CSV pipeline** — import any entity or relationship from an ERP, MES, or CMMS CSV export
@@ -112,6 +113,7 @@ scripts/              Utility scripts
 | `/entities` | Entity Registry |
 | `/entities/:id` | Entity Detail |
 | `/explorer` | Object Explorer (search, filter, compare, export) |
+| `/governance` | Governance Center (scan, flags, proposals) |
 | `/relationships` | Relationship Manager |
 | `/pipeline` | Data Pipeline Center (CSV import + demo reset) |
 | `/risks` | Risk Review (12 findings across 6 categories) |
@@ -141,6 +143,18 @@ GET  /api/explorer/search           Advanced multi-filter object search
 GET  /api/explorer/summary         Aggregate stats for filtered result set
 POST /api/explorer/compare         Side-by-side object comparison
 GET  /api/explorer/filter-options  Available filter values (types, owners, locations)
+GET  /api/governance/summary       Aggregate governance health metrics
+GET  /api/governance/flags         Filtered flag list (severity/category/status/type)
+GET  /api/governance/flags/:id     Flag detail with audit events
+POST /api/governance/scan          Run idempotent 19-rule quality scan
+POST /api/governance/flags/:id/review      Mark flag reviewed
+POST /api/governance/flags/:id/snooze      Snooze flag N days
+POST /api/governance/flags/:id/dismiss     Dismiss flag
+POST /api/governance/flags/:id/resolve     Resolve flag
+POST /api/governance/flags/:id/assign-owner  Assign owner to flag
+GET  /api/governance/proposals     Cleanup proposal list
+POST /api/governance/proposals     Create cleanup proposal with flag bundle
+PATCH /api/governance/proposals/:id  Update proposal status (approve/reject/complete)
 GET  /api/intelligence/templates   Prompt template registry
 GET  /api/intelligence/context/:id Context assembly for entity
 POST /api/intelligence/preview     Dry-run prompt preview

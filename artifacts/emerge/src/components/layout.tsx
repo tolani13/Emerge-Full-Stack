@@ -17,6 +17,7 @@ import {
   Radio,
   Brain,
   Telescope,
+  ShieldCheck,
 } from "lucide-react";
 
 interface LayoutProps {
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { href: "/actions",   label: "Action Center",         icon: Activity },
   { href: "/briefing",     label: "Executive Briefing",    icon: FileText },
   { href: "/audit",        label: "Audit Log",             icon: ClipboardList },
+  { href: "/governance",   label: "Governance Center",      icon: ShieldCheck },
   { href: "/intelligence", label: "Intelligence Lab",       icon: Brain },
   { href: "/settings",     label: "Settings",              icon: Settings },
   { href: "/about",        label: "About",                 icon: Info },

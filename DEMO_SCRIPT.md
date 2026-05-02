@@ -66,16 +66,25 @@
    - Back in Explorer: select Laser Cutter 1 + Cutting Work Center → Compare. Show inbound/outbound counts side-by-side.
    - Export selected as CSV. "Any analyst can pull a structured export in one click — no API access needed."
 
-6. **Action Center** (`/actions`)
+6. **Governance Center** (`/governance`)
+   - Click **Run Governance Scan** → 24 flags appear in under 2 seconds.
+   - Summary strip shows: 0 critical · 1 high · 5 medium · 18 low.
+   - Show the HIGH flag: *"Material with no supplier: Gasket Material"* — a real supply gap.
+   - Click the flag → detail drawer opens: explanation, suggested remediation, audit events, action buttons.
+   - Select 3 flags → click **Create Proposal** → name it "Initial Cleanup — Missing Links" → create.
+   - Switch to **Proposals** tab → show the draft. Click **Submit for Review** → click **Approve**.
+   - "The governance scan just showed you where the knowledge graph is unreliable — before those gaps cause a miss."
+
+7. **Action Center** (`/actions`)
    - Show completed actions (machine marked down at 06:30, order blocked at 07:15).
    - Show pending: **Approve DEC-001** and **Release PO-2001**.
    - Approve DEC-001. The audit log entry appears immediately.
 
-7. **Executive Briefing** (`/briefing`)
+8. **Executive Briefing** (`/briefing`)
    - Show auto-generated narrative. Point to: operational state, attention items, dependency exposure, decision queue.
    - "Generated from live ontology data every time you load it. No templates, no manual writing."
 
-8. **Intelligence Lab** (`/intelligence`)
+9. **Intelligence Lab** (`/intelligence`)
    - **Dry Run** tab → select Laser Cutter 1, template "Entity Impact Summary" → Generate Prompt Preview.
    - Show rendered prompt with context summary (inbound links, outbound links, risk findings, impact depth).
    - Click **Simulated Output** — clearly labelled SIMULATED.

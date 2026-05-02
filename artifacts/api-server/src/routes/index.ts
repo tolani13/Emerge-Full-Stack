@@ -14,6 +14,7 @@ import savedViewsRouter from "./savedViews";
 import briefingRouter from "./briefing";
 import intelligenceRouter from "./intelligence";
 import explorerRouter from "./explorer";
+import governanceRouter from "./governance";
 
 const router: IRouter = Router();
 
@@ -61,5 +62,8 @@ router.use("/intelligence", intelligenceRouter);
 
 // Object Explorer
 router.use("/explorer", explorerRouter);
+
+// Governance Center
+router.use("/governance", governanceRouter);
 
 export default router;

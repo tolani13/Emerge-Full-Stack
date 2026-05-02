@@ -186,6 +186,82 @@ Database: PostgreSQL. ORM: Drizzle. Schema defined in `lib/db/src/schema.ts`.
 
 ---
 
+## Governance Tables
+
+### `governance_flags` — Ontology quality issues detected by the scan engine
+
+| Column                | Type      | Notes                                                    |
+|----------------------|-----------|----------------------------------------------------------|
+| id                   | serial    | Primary key                                             |
+| severity             | text      | critical \| high \| medium \| low \| informational      |
+| category             | text      | duplicate \| incomplete \| stale \| low_confidence \| topology \| governance \| data_quality |
+| title                | text      | Short issue title                                        |
+| explanation          | text      | Full plain-English explanation of the issue              |
+| suggested_remediation| text      | Actionable fix recommendation                            |
+| status               | text      | open \| reviewed \| snoozed \| resolved \| dismissed    |
+| owner                | text      | Assigned owner (nullable)                                |
+| affected_object_id   | integer   | FK → objects (nullable)                                  |
+| affected_link_id     | integer   | FK → links (nullable)                                    |
+| affected_object_name | text      | Denormalized object name for quick display               |
+| affected_type_key    | text      | Denormalized type slug                                   |
+| fingerprint_key      | text      | Unique per-issue key; prevents duplicate open flags      |
+| detection_rule       | text      | Rule identifier (e.g. `material_no_supplier`)            |
+| meta_json            | jsonb     | Rule-specific metadata                                   |
+| created_at           | timestamp | When the flag was first detected                         |
+| updated_at           | timestamp | Last status change                                       |
+| resolved_at          | timestamp | When resolved (nullable)                                 |
+| snoozed_until        | timestamp | Snooze expiry (nullable)                                 |
+
+### `governance_proposals` — Bundled cleanup proposals
+
+| Column           | Type      | Notes                                                    |
+|-----------------|-----------|----------------------------------------------------------|
+| id               | serial    | Primary key                                             |
+| name             | text      | Proposal name                                            |
+| description      | text      | Optional description                                     |
+| proposed_by      | text      | Actor who created the proposal                           |
+| reviewer         | text      | Assigned reviewer (nullable)                             |
+| status           | text      | draft \| pending_review \| approved \| rejected \| completed |
+| risk_level       | text      | low \| medium \| high \| critical                        |
+| proposed_changes | text      | Free-text description of planned changes                 |
+| meta_json        | jsonb     | Additional metadata                                      |
+| created_at       | timestamp |                                                          |
+| reviewed_at      | timestamp | When approved/rejected (nullable)                        |
+| completed_at     | timestamp | When completed (nullable)                                |
+
+### `governance_proposal_items` — Junction between proposals and flags
+
+| Column       | Type    | Notes                  |
+|-------------|---------|------------------------|
+| id           | serial  | Primary key            |
+| proposal_id  | integer | FK → governance_proposals |
+| flag_id      | integer | FK → governance_flags  |
+| note         | text    | Optional note          |
+| created_at   | timestamp |                      |
+
+**Scan engine detection rules (19 total):**
+- `duplicate_object_name_same_type` — same name within same type
+- `unknown_status` — status not in recognized set
+- `missing_owner` — owner-required types without owner
+- `low_confidence_object` — object confidence < 60%
+- `low_confidence_link` — link confidence < 60%
+- `active_no_incoming_links` — non-leaf active objects with no inbound edges
+- `active_no_outgoing_links` — non-root active objects with no outbound edges
+- `risk_no_owner` — risks without assigned owner
+- `risk_no_affected_object` — risks with no links at all
+- `incident_no_owner` — incidents without owner
+- `incident_no_context_link` — incidents not linked to machine/work_center/order/risk
+- `stale_decision` — decisions in proposed/draft state for ≥14 days
+- `archived_object_active_link` — archived objects still participating in links
+- `production_order_no_sales_order` — POs not linked to any SO
+- `manufactured_part_no_material` — manufactured parts with no material/component links
+- `material_no_supplier` — materials/components with no supplier link
+- `work_center_no_machine` — work centers with no machine links
+- `machine_no_work_center` — machines not assigned to any work center
+- `import_repeated_validation_errors` — import batches with ≥3 error rows
+
+---
+
 ## Seed Data — Apex Metal Works
 
 The demo scenario (loaded via `POST /api/import/seed`) inserts:

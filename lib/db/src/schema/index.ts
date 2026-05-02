@@ -7,3 +7,4 @@ export * from "./actions";
 export * from "./auditEvents";
 export * from "./imports";
 export * from "./savedViews";
+export * from "./governance";

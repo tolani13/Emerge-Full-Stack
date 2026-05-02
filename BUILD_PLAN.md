@@ -99,7 +99,20 @@ Each finding includes: severity, category, title, trigger reason, affected objec
 - Simulated output: deterministic demo output, clearly labelled SIMULATED
 - 5-guardrail architecture: observation-only output, human-in-loop, no autonomous writes, auditability, scope control
 
-### 6. Data Pipeline
+### 6. Governance Center
+
+- **19-rule scan engine** — idempotent, fingerprinted, never creates duplicates on re-run
+- **7 detection categories**: duplicate, incomplete, stale, low_confidence, topology, governance, data_quality
+- **5 flag statuses**: open, reviewed, snoozed, resolved, dismissed
+- **Per-flag actions**: mark reviewed, snooze N days, assign owner, resolve, dismiss
+- **Cleanup proposals**: bundle multiple flags → draft → pending_review → approved/rejected → completed
+- **Full audit trail**: every scan, flag action, and proposal state change creates an immutable audit event
+- **Summary dashboard**: open count, severity breakdown, category distribution, aging flags, critical items
+- **Filter system**: severity, category, status, object type, text search
+- **3 new DB tables**: `governance_flags`, `governance_proposals`, `governance_proposal_items`
+- **12 API endpoints** under `/api/governance`
+
+### 7. Data Pipeline
 
 - CSV entity import: validates, previews, commits
 - CSV relationship import: validates external IDs, previews, commits
@@ -144,3 +157,4 @@ Each finding includes: severity, category, title, trigger reason, affected objec
 5. **Saved graph views** — persist graph layout (positions) per user
 6. **Webhook ingestion** — real-time object status updates from machines/SCADA
 7. **Export** — PDF briefing export, graph PNG export
+8. **Governance auto-remediation** — one-click apply for safe fixes (assign owner, add missing tag, archive isolated object)
