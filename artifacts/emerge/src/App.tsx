@@ -19,6 +19,7 @@ import PipelinePage from "@/pages/pipeline";
 import SettingsPage from "@/pages/settings";
 import ExecutiveBriefing from "@/pages/briefing";
 import About from "@/pages/about";
+import IntelligenceLab from "@/pages/intelligence";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,6 +45,7 @@ function Router() {
         <Route path="/audit" component={AuditLog} />
         <Route path="/briefing" component={ExecutiveBriefing} />
         <Route path="/settings" component={SettingsPage} />
+        <Route path="/intelligence" component={IntelligenceLab} />
         <Route path="/about" component={About} />
         <Route component={NotFound} />
       </Switch>
