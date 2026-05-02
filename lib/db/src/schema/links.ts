@@ -7,7 +7,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 import { objectsTable } from "./objects";
 import { linkTypesTable } from "./linkTypes";
 
@@ -46,5 +45,3 @@ export const insertLinkSchema = createInsertSchema(linksTable).omit({
 
 export const selectLinkSchema = createSelectSchema(linksTable);
 
-export type InsertLink = z.infer<typeof insertLinkSchema>;
-export type SelectLink = typeof linksTable.$inferSelect;

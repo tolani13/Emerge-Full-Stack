@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Emergent Chaos Foundry — Industrial Ontology Operating System API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 export interface HealthStatus {
   status: string;
@@ -18,34 +18,55 @@ export interface SuccessResponse {
   message?: string;
 }
 
-/**
- * JSON Schema for object properties
- */
 export type ObjectTypePropertySchema = { [key: string]: unknown };
 
 export interface ObjectType {
-  /** Unique identifier (e.g. "facility", "machine") */
-  key: string;
-  /** Human-readable label */
-  label: string;
-  description: string;
-  /** Hex color for UI display */
-  color: string;
-  /** Icon identifier */
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  category?: string;
   icon?: string;
-  /** JSON Schema for object properties */
+  color: string;
   propertySchema?: ObjectTypePropertySchema;
+  isSystemType: boolean;
+  createdAt: string;
+}
+
+export type CreateObjectTypeBodyPropertySchema = { [key: string]: unknown };
+
+export interface CreateObjectTypeBody {
+  name: string;
+  slug: string;
+  description?: string;
+  category?: string;
+  icon?: string;
+  color?: string;
+  propertySchema?: CreateObjectTypeBodyPropertySchema;
 }
 
 export interface LinkType {
-  key: string;
-  label: string;
-  description: string;
-  /** Allowed source object types */
-  fromTypes?: string[];
-  /** Allowed target object types */
-  toTypes?: string[];
-  directed: boolean;
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  fromObjectTypeId?: number;
+  toObjectTypeId?: number;
+  fromObjectTypeSlug?: string;
+  toObjectTypeSlug?: string;
+  cardinality?: string;
+  isDirectional: boolean;
+  createdAt: string;
+}
+
+export interface ActionType {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  targetObjectTypeId?: number;
+  requiresReview: boolean;
+  createdAt: string;
 }
 
 export type OntologyObjectStatus =
@@ -54,30 +75,50 @@ export type OntologyObjectStatus =
 export const OntologyObjectStatus = {
   active: "active",
   inactive: "inactive",
+  blocked: "blocked",
   warning: "warning",
-  critical: "critical",
+  down: "down",
+  delayed: "delayed",
+  complete: "complete",
+  draft: "draft",
+  unknown: "unknown",
+} as const;
+
+export type OntologyObjectLifecycleState =
+  (typeof OntologyObjectLifecycleState)[keyof typeof OntologyObjectLifecycleState];
+
+export const OntologyObjectLifecycleState = {
+  proposed: "proposed",
+  approved: "approved",
+  active: "active",
+  deprecated: "deprecated",
   archived: "archived",
 } as const;
 
-/**
- * Type-specific properties stored as JSON
- */
-export type OntologyObjectProperties = { [key: string]: unknown };
+export type OntologyObjectPropertiesJson = { [key: string]: unknown };
 
 export interface OntologyObject {
   id: number;
-  /** References ObjectType.key */
+  objectTypeId: number;
+  /** Slug of the object type (denormalized for convenience) */
   typeKey: string;
+  typeLabel?: string;
+  typeColor?: string;
+  typeIcon?: string;
+  externalId?: string;
   name: string;
   description?: string;
   status: OntologyObjectStatus;
+  lifecycleState: OntologyObjectLifecycleState;
+  priority?: string;
   owner?: string;
-  tags: string[];
-  /** Type-specific properties stored as JSON */
-  properties: OntologyObjectProperties;
-  /** Computed risk score 0-100 */
-  riskScore?: number;
-  linkCount?: number;
+  location?: string;
+  sourceSystem?: string;
+  confidenceScore: number;
+  riskScore: number;
+  linkCount: number;
+  propertiesJson: OntologyObjectPropertiesJson;
+  tagsJson: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -89,50 +130,55 @@ export interface ObjectListResponse {
   offset: number;
 }
 
-export type OntologyLinkProperties = { [key: string]: unknown };
+export type OntologyLinkPropertiesJson = { [key: string]: unknown };
 
 export interface OntologyLink {
   id: number;
+  linkTypeId: number;
   linkTypeKey: string;
+  linkTypeLabel?: string;
   fromObjectId: number;
   toObjectId: number;
   fromObject?: OntologyObject;
   toObject?: OntologyObject;
-  properties: OntologyLinkProperties;
+  description?: string;
+  strength: number;
+  confidenceScore: number;
+  sourceSystem?: string;
+  propertiesJson: OntologyLinkPropertiesJson;
   createdAt: string;
 }
 
-export type AuditActionActionType =
-  (typeof AuditActionActionType)[keyof typeof AuditActionActionType];
+export type AuditEventBeforeJson = { [key: string]: unknown };
 
-export const AuditActionActionType = {
-  create: "create",
-  update: "update",
-  delete: "delete",
-  link: "link",
-  unlink: "unlink",
-  status_change: "status_change",
-  import: "import",
-} as const;
+export type AuditEventAfterJson = { [key: string]: unknown };
 
-export type AuditActionMetadata = { [key: string]: unknown };
+export type AuditEventMetadata = { [key: string]: unknown };
 
-export interface AuditAction {
+export interface AuditEvent {
   id: number;
-  actionType: AuditActionActionType;
+  eventType: string;
+  actor: string;
   objectId?: number;
+  linkId?: number;
+  actionId?: number;
+  summary: string;
+  beforeJson?: AuditEventBeforeJson;
+  afterJson?: AuditEventAfterJson;
+  createdAt: string;
+  /** Alias for eventType (backward compat) */
+  actionType?: string;
+  /** Alias for summary (backward compat) */
+  description?: string;
   objectName?: string;
   objectType?: string;
-  description: string;
-  actor: string;
-  metadata?: AuditActionMetadata;
-  createdAt: string;
+  metadata?: AuditEventMetadata;
 }
 
 export type ObjectDetail = OntologyObject & {
   outboundLinks: OntologyLink[];
   inboundLinks: OntologyLink[];
-  recentActions: AuditAction[];
+  recentActions: AuditEvent[];
 };
 
 export type CreateObjectBodyStatus =
@@ -141,21 +187,41 @@ export type CreateObjectBodyStatus =
 export const CreateObjectBodyStatus = {
   active: "active",
   inactive: "inactive",
+  blocked: "blocked",
   warning: "warning",
-  critical: "critical",
+  down: "down",
+  delayed: "delayed",
+  complete: "complete",
+  draft: "draft",
+  unknown: "unknown",
+} as const;
+
+export type CreateObjectBodyLifecycleState =
+  (typeof CreateObjectBodyLifecycleState)[keyof typeof CreateObjectBodyLifecycleState];
+
+export const CreateObjectBodyLifecycleState = {
+  proposed: "proposed",
+  approved: "approved",
+  active: "active",
+  deprecated: "deprecated",
   archived: "archived",
 } as const;
 
-export type CreateObjectBodyProperties = { [key: string]: unknown };
+export type CreateObjectBodyPropertiesJson = { [key: string]: unknown };
 
 export interface CreateObjectBody {
+  /** Object type slug (e.g. "machine", "risk") */
   typeKey: string;
   name: string;
   description?: string;
   status?: CreateObjectBodyStatus;
+  lifecycleState?: CreateObjectBodyLifecycleState;
+  priority?: string;
   owner?: string;
-  tags?: string[];
-  properties?: CreateObjectBodyProperties;
+  location?: string;
+  externalId?: string;
+  propertiesJson?: CreateObjectBodyPropertiesJson;
+  tagsJson?: string[];
 }
 
 export type UpdateObjectBodyStatus =
@@ -164,29 +230,105 @@ export type UpdateObjectBodyStatus =
 export const UpdateObjectBodyStatus = {
   active: "active",
   inactive: "inactive",
+  blocked: "blocked",
   warning: "warning",
-  critical: "critical",
+  down: "down",
+  delayed: "delayed",
+  complete: "complete",
+  draft: "draft",
+  unknown: "unknown",
+} as const;
+
+export type UpdateObjectBodyLifecycleState =
+  (typeof UpdateObjectBodyLifecycleState)[keyof typeof UpdateObjectBodyLifecycleState];
+
+export const UpdateObjectBodyLifecycleState = {
+  proposed: "proposed",
+  approved: "approved",
+  active: "active",
+  deprecated: "deprecated",
   archived: "archived",
 } as const;
 
-export type UpdateObjectBodyProperties = { [key: string]: unknown };
+export type UpdateObjectBodyPropertiesJson = { [key: string]: unknown };
 
 export interface UpdateObjectBody {
   name?: string;
   description?: string;
   status?: UpdateObjectBodyStatus;
+  lifecycleState?: UpdateObjectBodyLifecycleState;
+  priority?: string;
   owner?: string;
-  tags?: string[];
-  properties?: UpdateObjectBodyProperties;
+  location?: string;
+  externalId?: string;
+  propertiesJson?: UpdateObjectBodyPropertiesJson;
+  tagsJson?: string[];
 }
 
-export type CreateLinkBodyProperties = { [key: string]: unknown };
+export type CreateLinkBodyPropertiesJson = { [key: string]: unknown };
 
 export interface CreateLinkBody {
   linkTypeKey: string;
   fromObjectId: number;
   toObjectId: number;
-  properties?: CreateLinkBodyProperties;
+  description?: string;
+  strength?: number;
+  propertiesJson?: CreateLinkBodyPropertiesJson;
+}
+
+export type WorkflowActionStatus =
+  (typeof WorkflowActionStatus)[keyof typeof WorkflowActionStatus];
+
+export const WorkflowActionStatus = {
+  draft: "draft",
+  pending_review: "pending_review",
+  approved: "approved",
+  rejected: "rejected",
+  completed: "completed",
+  failed: "failed",
+} as const;
+
+export type WorkflowActionPayloadJson = { [key: string]: unknown };
+
+export type WorkflowActionResultJson = { [key: string]: unknown };
+
+export interface WorkflowAction {
+  id: number;
+  actionTypeId?: number;
+  actionTypeName?: string;
+  targetObjectId?: number;
+  targetObjectName?: string;
+  status: WorkflowActionStatus;
+  requestedBy: string;
+  reviewedBy?: string;
+  payloadJson: WorkflowActionPayloadJson;
+  resultJson: WorkflowActionResultJson;
+  createdAt: string;
+  reviewedAt?: string;
+  completedAt?: string;
+}
+
+export type CreateWorkflowActionBodyPayloadJson = { [key: string]: unknown };
+
+export interface CreateWorkflowActionBody {
+  actionTypeSlug: string;
+  targetObjectId: number;
+  requestedBy: string;
+  payloadJson?: CreateWorkflowActionBodyPayloadJson;
+}
+
+export type ReviewWorkflowActionBodyDecision =
+  (typeof ReviewWorkflowActionBodyDecision)[keyof typeof ReviewWorkflowActionBodyDecision];
+
+export const ReviewWorkflowActionBodyDecision = {
+  approve: "approve",
+  reject: "reject",
+} as const;
+
+export interface ReviewWorkflowActionBody {
+  decision: ReviewWorkflowActionBodyDecision;
+  reviewedBy: string;
+  notes?: string;
 }
 
 export type DashboardStatsObjectsByTypeItem = {
@@ -208,8 +350,11 @@ export interface DashboardStats {
   totalLinks: number;
   criticalObjects: number;
   warningObjects: number;
+  blockedObjects: number;
+  downObjects: number;
   recentActionsCount: number;
   topRisks: OntologyObject[];
+  pendingWorkflowActions: number;
 }
 
 export interface GraphNode {
@@ -266,22 +411,15 @@ export interface BottleneckItem {
   status: string;
   linkCount: number;
   riskScore: number;
-  /** Why this is a bottleneck */
   reason: string;
   impactedObjectIds: number[];
 }
 
-/**
- * Maps CSV column names to object field names
- */
 export type CsvImportBodyFieldMapping = { [key: string]: string };
 
 export interface CsvImportBody {
-  /** Object type for imported rows */
   typeKey: string;
-  /** Raw CSV content */
   csvData: string;
-  /** Maps CSV column names to object field names */
   fieldMapping?: CsvImportBodyFieldMapping;
 }
 
@@ -290,20 +428,38 @@ export interface ImportResult {
   created: number;
   errors: string[];
   message: string;
+  importId?: number;
+}
+
+export type SavedViewConfigJson = { [key: string]: unknown };
+
+export interface SavedView {
+  id: number;
+  name: string;
+  description?: string;
+  viewType: string;
+  configJson: SavedViewConfigJson;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CreateSavedViewBodyConfigJson = { [key: string]: unknown };
+
+export interface CreateSavedViewBody {
+  name: string;
+  description?: string;
+  viewType: string;
+  configJson?: CreateSavedViewBodyConfigJson;
 }
 
 export type ListObjectsParams = {
   /**
-   * Filter by object type key
+   * Filter by object type slug
    */
   type?: string;
-  /**
-   * Filter by status
-   */
   status?: string;
-  /**
-   * Search by name or description
-   */
+  lifecycleState?: string;
+  priority?: string;
   search?: string;
   limit?: number;
   offset?: number;
@@ -315,17 +471,24 @@ export type ListLinksParams = {
   linkType?: string;
 };
 
-export type ListActionsParams = {
-  /**
-   * Filter by object ID
-   */
+export type ListAuditEventsParams = {
   objectId?: number;
-  /**
-   * Filter by action type
-   */
+  eventType?: string;
+  actor?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type ListActionsParams = {
+  objectId?: number;
   actionType?: string;
   limit?: number;
   offset?: number;
+};
+
+export type ListWorkflowActionsParams = {
+  status?: string;
+  limit?: number;
 };
 
 export type GetRecentActivityParams = {
@@ -333,16 +496,7 @@ export type GetRecentActivityParams = {
 };
 
 export type GetGraphDataParams = {
-  /**
-   * Filter by object type
-   */
   type?: string;
-  /**
-   * Root node to expand from
-   */
   rootObjectId?: number;
-  /**
-   * Traversal depth from root
-   */
   depth?: number;
 };

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Emergent Chaos Foundry — Industrial Ontology Operating System API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import * as zod from "zod";
 
@@ -18,52 +18,76 @@ export const HealthCheckResponse = zod.object({
  * @summary List all object type definitions
  */
 export const ListObjectTypesResponseItem = zod.object({
-  key: zod
-    .string()
-    .describe('Unique identifier (e.g. \"facility\", \"machine\")'),
-  label: zod.string().describe("Human-readable label"),
-  description: zod.string(),
-  color: zod.string().describe("Hex color for UI display"),
-  icon: zod.string().optional().describe("Icon identifier"),
-  propertySchema: zod
-    .record(zod.string(), zod.unknown())
-    .optional()
-    .describe("JSON Schema for object properties"),
+  id: zod.number(),
+  name: zod.string(),
+  slug: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string().optional(),
+  icon: zod.string().optional(),
+  color: zod.string(),
+  propertySchema: zod.record(zod.string(), zod.unknown()).optional(),
+  isSystemType: zod.boolean(),
+  createdAt: zod.coerce.date(),
 });
 export const ListObjectTypesResponse = zod.array(ListObjectTypesResponseItem);
+
+/**
+ * @summary Create a custom object type
+ */
+export const CreateObjectTypeBody = zod.object({
+  name: zod.string(),
+  slug: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string().optional(),
+  icon: zod.string().optional(),
+  color: zod.string().optional(),
+  propertySchema: zod.record(zod.string(), zod.unknown()).optional(),
+});
 
 /**
  * @summary List all link type definitions
  */
 export const ListLinkTypesResponseItem = zod.object({
-  key: zod.string(),
-  label: zod.string(),
-  description: zod.string(),
-  fromTypes: zod
-    .array(zod.string())
-    .optional()
-    .describe("Allowed source object types"),
-  toTypes: zod
-    .array(zod.string())
-    .optional()
-    .describe("Allowed target object types"),
-  directed: zod.boolean(),
+  id: zod.number(),
+  name: zod.string(),
+  slug: zod.string(),
+  description: zod.string().optional(),
+  fromObjectTypeId: zod.number().optional(),
+  toObjectTypeId: zod.number().optional(),
+  fromObjectTypeSlug: zod.string().optional(),
+  toObjectTypeSlug: zod.string().optional(),
+  cardinality: zod.string().optional(),
+  isDirectional: zod.boolean(),
+  createdAt: zod.coerce.date(),
 });
 export const ListLinkTypesResponse = zod.array(ListLinkTypesResponseItem);
 
 /**
- * @summary List all ontology objects with optional filters
+ * @summary List all workflow action type definitions
+ */
+export const ListActionTypesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  slug: zod.string(),
+  description: zod.string().optional(),
+  targetObjectTypeId: zod.number().optional(),
+  requiresReview: zod.boolean(),
+  createdAt: zod.coerce.date(),
+});
+export const ListActionTypesResponse = zod.array(ListActionTypesResponseItem);
+
+/**
+ * @summary List ontology objects with filters
  */
 export const listObjectsQueryLimitDefault = 100;
 export const listObjectsQueryOffsetDefault = 0;
 
 export const ListObjectsQueryParams = zod.object({
-  type: zod.coerce.string().optional().describe("Filter by object type key"),
-  status: zod.coerce.string().optional().describe("Filter by status"),
-  search: zod.coerce
-    .string()
-    .optional()
-    .describe("Search by name or description"),
+  type: zod.coerce.string().optional().describe("Filter by object type slug"),
+  status: zod.coerce.string().optional(),
+  lifecycleState: zod.coerce.string().optional(),
+  priority: zod.coerce.string().optional(),
+  search: zod.coerce.string().optional(),
   limit: zod.coerce.number().default(listObjectsQueryLimitDefault),
   offset: zod.coerce.number().default(listObjectsQueryOffsetDefault),
 });
@@ -72,23 +96,43 @@ export const ListObjectsResponse = zod.object({
   objects: zod.array(
     zod.object({
       id: zod.number(),
-      typeKey: zod.string().describe("References ObjectType.key"),
+      objectTypeId: zod.number(),
+      typeKey: zod
+        .string()
+        .describe("Slug of the object type (denormalized for convenience)"),
+      typeLabel: zod.string().optional(),
+      typeColor: zod.string().optional(),
+      typeIcon: zod.string().optional(),
+      externalId: zod.string().optional(),
       name: zod.string(),
       description: zod.string().optional(),
       status: zod.enum([
         "active",
         "inactive",
+        "blocked",
         "warning",
-        "critical",
+        "down",
+        "delayed",
+        "complete",
+        "draft",
+        "unknown",
+      ]),
+      lifecycleState: zod.enum([
+        "proposed",
+        "approved",
+        "active",
+        "deprecated",
         "archived",
       ]),
+      priority: zod.string().optional(),
       owner: zod.string().optional(),
-      tags: zod.array(zod.string()),
-      properties: zod
-        .record(zod.string(), zod.unknown())
-        .describe("Type-specific properties stored as JSON"),
-      riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-      linkCount: zod.number().optional(),
+      location: zod.string().optional(),
+      sourceSystem: zod.string().optional(),
+      confidenceScore: zod.number(),
+      riskScore: zod.number(),
+      linkCount: zod.number(),
+      propertiesJson: zod.record(zod.string(), zod.unknown()),
+      tagsJson: zod.array(zod.string()),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     }),
@@ -102,25 +146,44 @@ export const ListObjectsResponse = zod.object({
  * @summary Create a new ontology object
  */
 export const createObjectBodyStatusDefault = `active`;
-export const createObjectBodyTagsDefault = [];
-export const createObjectBodyPropertiesDefault = {};
+export const createObjectBodyLifecycleStateDefault = `active`;
+export const createObjectBodyPropertiesJsonDefault = {};
+export const createObjectBodyTagsJsonDefault = [];
 
 export const CreateObjectBody = zod.object({
-  typeKey: zod.string(),
+  typeKey: zod
+    .string()
+    .describe('Object type slug (e.g. \"machine\", \"risk\")'),
   name: zod.string(),
   description: zod.string().optional(),
   status: zod
-    .enum(["active", "inactive", "warning", "critical", "archived"])
+    .enum([
+      "active",
+      "inactive",
+      "blocked",
+      "warning",
+      "down",
+      "delayed",
+      "complete",
+      "draft",
+      "unknown",
+    ])
     .default(createObjectBodyStatusDefault),
+  lifecycleState: zod
+    .enum(["proposed", "approved", "active", "deprecated", "archived"])
+    .default(createObjectBodyLifecycleStateDefault),
+  priority: zod.string().optional(),
   owner: zod.string().optional(),
-  tags: zod.array(zod.string()).default(createObjectBodyTagsDefault),
-  properties: zod
+  location: zod.string().optional(),
+  externalId: zod.string().optional(),
+  propertiesJson: zod
     .record(zod.string(), zod.unknown())
-    .default(createObjectBodyPropertiesDefault),
+    .default(createObjectBodyPropertiesJsonDefault),
+  tagsJson: zod.array(zod.string()).default(createObjectBodyTagsJsonDefault),
 });
 
 /**
- * @summary Get a single object with its links and related objects
+ * @summary Get object detail with links and audit trail
  */
 export const GetObjectParams = zod.object({
   id: zod.coerce.number(),
@@ -129,17 +192,43 @@ export const GetObjectParams = zod.object({
 export const GetObjectResponse = zod
   .object({
     id: zod.number(),
-    typeKey: zod.string().describe("References ObjectType.key"),
+    objectTypeId: zod.number(),
+    typeKey: zod
+      .string()
+      .describe("Slug of the object type (denormalized for convenience)"),
+    typeLabel: zod.string().optional(),
+    typeColor: zod.string().optional(),
+    typeIcon: zod.string().optional(),
+    externalId: zod.string().optional(),
     name: zod.string(),
     description: zod.string().optional(),
-    status: zod.enum(["active", "inactive", "warning", "critical", "archived"]),
+    status: zod.enum([
+      "active",
+      "inactive",
+      "blocked",
+      "warning",
+      "down",
+      "delayed",
+      "complete",
+      "draft",
+      "unknown",
+    ]),
+    lifecycleState: zod.enum([
+      "proposed",
+      "approved",
+      "active",
+      "deprecated",
+      "archived",
+    ]),
+    priority: zod.string().optional(),
     owner: zod.string().optional(),
-    tags: zod.array(zod.string()),
-    properties: zod
-      .record(zod.string(), zod.unknown())
-      .describe("Type-specific properties stored as JSON"),
-    riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-    linkCount: zod.number().optional(),
+    location: zod.string().optional(),
+    sourceSystem: zod.string().optional(),
+    confidenceScore: zod.number(),
+    riskScore: zod.number(),
+    linkCount: zod.number(),
+    propertiesJson: zod.record(zod.string(), zod.unknown()),
+    tagsJson: zod.array(zod.string()),
     createdAt: zod.coerce.date(),
     updatedAt: zod.coerce.date(),
   })
@@ -148,32 +237,53 @@ export const GetObjectResponse = zod
       outboundLinks: zod.array(
         zod.object({
           id: zod.number(),
+          linkTypeId: zod.number(),
           linkTypeKey: zod.string(),
+          linkTypeLabel: zod.string().optional(),
           fromObjectId: zod.number(),
           toObjectId: zod.number(),
           fromObject: zod
             .object({
               id: zod.number(),
-              typeKey: zod.string().describe("References ObjectType.key"),
+              objectTypeId: zod.number(),
+              typeKey: zod
+                .string()
+                .describe(
+                  "Slug of the object type (denormalized for convenience)",
+                ),
+              typeLabel: zod.string().optional(),
+              typeColor: zod.string().optional(),
+              typeIcon: zod.string().optional(),
+              externalId: zod.string().optional(),
               name: zod.string(),
               description: zod.string().optional(),
               status: zod.enum([
                 "active",
                 "inactive",
+                "blocked",
                 "warning",
-                "critical",
+                "down",
+                "delayed",
+                "complete",
+                "draft",
+                "unknown",
+              ]),
+              lifecycleState: zod.enum([
+                "proposed",
+                "approved",
+                "active",
+                "deprecated",
                 "archived",
               ]),
+              priority: zod.string().optional(),
               owner: zod.string().optional(),
-              tags: zod.array(zod.string()),
-              properties: zod
-                .record(zod.string(), zod.unknown())
-                .describe("Type-specific properties stored as JSON"),
-              riskScore: zod
-                .number()
-                .optional()
-                .describe("Computed risk score 0-100"),
-              linkCount: zod.number().optional(),
+              location: zod.string().optional(),
+              sourceSystem: zod.string().optional(),
+              confidenceScore: zod.number(),
+              riskScore: zod.number(),
+              linkCount: zod.number(),
+              propertiesJson: zod.record(zod.string(), zod.unknown()),
+              tagsJson: zod.array(zod.string()),
               createdAt: zod.coerce.date(),
               updatedAt: zod.coerce.date(),
             })
@@ -181,63 +291,107 @@ export const GetObjectResponse = zod
           toObject: zod
             .object({
               id: zod.number(),
-              typeKey: zod.string().describe("References ObjectType.key"),
+              objectTypeId: zod.number(),
+              typeKey: zod
+                .string()
+                .describe(
+                  "Slug of the object type (denormalized for convenience)",
+                ),
+              typeLabel: zod.string().optional(),
+              typeColor: zod.string().optional(),
+              typeIcon: zod.string().optional(),
+              externalId: zod.string().optional(),
               name: zod.string(),
               description: zod.string().optional(),
               status: zod.enum([
                 "active",
                 "inactive",
+                "blocked",
                 "warning",
-                "critical",
+                "down",
+                "delayed",
+                "complete",
+                "draft",
+                "unknown",
+              ]),
+              lifecycleState: zod.enum([
+                "proposed",
+                "approved",
+                "active",
+                "deprecated",
                 "archived",
               ]),
+              priority: zod.string().optional(),
               owner: zod.string().optional(),
-              tags: zod.array(zod.string()),
-              properties: zod
-                .record(zod.string(), zod.unknown())
-                .describe("Type-specific properties stored as JSON"),
-              riskScore: zod
-                .number()
-                .optional()
-                .describe("Computed risk score 0-100"),
-              linkCount: zod.number().optional(),
+              location: zod.string().optional(),
+              sourceSystem: zod.string().optional(),
+              confidenceScore: zod.number(),
+              riskScore: zod.number(),
+              linkCount: zod.number(),
+              propertiesJson: zod.record(zod.string(), zod.unknown()),
+              tagsJson: zod.array(zod.string()),
               createdAt: zod.coerce.date(),
               updatedAt: zod.coerce.date(),
             })
             .optional(),
-          properties: zod.record(zod.string(), zod.unknown()),
+          description: zod.string().optional(),
+          strength: zod.number(),
+          confidenceScore: zod.number(),
+          sourceSystem: zod.string().optional(),
+          propertiesJson: zod.record(zod.string(), zod.unknown()),
           createdAt: zod.coerce.date(),
         }),
       ),
       inboundLinks: zod.array(
         zod.object({
           id: zod.number(),
+          linkTypeId: zod.number(),
           linkTypeKey: zod.string(),
+          linkTypeLabel: zod.string().optional(),
           fromObjectId: zod.number(),
           toObjectId: zod.number(),
           fromObject: zod
             .object({
               id: zod.number(),
-              typeKey: zod.string().describe("References ObjectType.key"),
+              objectTypeId: zod.number(),
+              typeKey: zod
+                .string()
+                .describe(
+                  "Slug of the object type (denormalized for convenience)",
+                ),
+              typeLabel: zod.string().optional(),
+              typeColor: zod.string().optional(),
+              typeIcon: zod.string().optional(),
+              externalId: zod.string().optional(),
               name: zod.string(),
               description: zod.string().optional(),
               status: zod.enum([
                 "active",
                 "inactive",
+                "blocked",
                 "warning",
-                "critical",
+                "down",
+                "delayed",
+                "complete",
+                "draft",
+                "unknown",
+              ]),
+              lifecycleState: zod.enum([
+                "proposed",
+                "approved",
+                "active",
+                "deprecated",
                 "archived",
               ]),
+              priority: zod.string().optional(),
               owner: zod.string().optional(),
-              tags: zod.array(zod.string()),
-              properties: zod
-                .record(zod.string(), zod.unknown())
-                .describe("Type-specific properties stored as JSON"),
-              riskScore: zod
-                .number()
-                .optional()
-                .describe("Computed risk score 0-100"),
-              linkCount: zod.number().optional(),
+              location: zod.string().optional(),
+              sourceSystem: zod.string().optional(),
+              confidenceScore: zod.number(),
+              riskScore: zod.number(),
+              linkCount: zod.number(),
+              propertiesJson: zod.record(zod.string(), zod.unknown()),
+              tagsJson: zod.array(zod.string()),
               createdAt: zod.coerce.date(),
               updatedAt: zod.coerce.date(),
             })
@@ -245,60 +399,87 @@ export const GetObjectResponse = zod
           toObject: zod
             .object({
               id: zod.number(),
-              typeKey: zod.string().describe("References ObjectType.key"),
+              objectTypeId: zod.number(),
+              typeKey: zod
+                .string()
+                .describe(
+                  "Slug of the object type (denormalized for convenience)",
+                ),
+              typeLabel: zod.string().optional(),
+              typeColor: zod.string().optional(),
+              typeIcon: zod.string().optional(),
+              externalId: zod.string().optional(),
               name: zod.string(),
               description: zod.string().optional(),
               status: zod.enum([
                 "active",
                 "inactive",
+                "blocked",
                 "warning",
-                "critical",
+                "down",
+                "delayed",
+                "complete",
+                "draft",
+                "unknown",
+              ]),
+              lifecycleState: zod.enum([
+                "proposed",
+                "approved",
+                "active",
+                "deprecated",
                 "archived",
               ]),
+              priority: zod.string().optional(),
               owner: zod.string().optional(),
-              tags: zod.array(zod.string()),
-              properties: zod
-                .record(zod.string(), zod.unknown())
-                .describe("Type-specific properties stored as JSON"),
-              riskScore: zod
-                .number()
-                .optional()
-                .describe("Computed risk score 0-100"),
-              linkCount: zod.number().optional(),
+              location: zod.string().optional(),
+              sourceSystem: zod.string().optional(),
+              confidenceScore: zod.number(),
+              riskScore: zod.number(),
+              linkCount: zod.number(),
+              propertiesJson: zod.record(zod.string(), zod.unknown()),
+              tagsJson: zod.array(zod.string()),
               createdAt: zod.coerce.date(),
               updatedAt: zod.coerce.date(),
             })
             .optional(),
-          properties: zod.record(zod.string(), zod.unknown()),
+          description: zod.string().optional(),
+          strength: zod.number(),
+          confidenceScore: zod.number(),
+          sourceSystem: zod.string().optional(),
+          propertiesJson: zod.record(zod.string(), zod.unknown()),
           createdAt: zod.coerce.date(),
         }),
       ),
       recentActions: zod.array(
         zod.object({
           id: zod.number(),
-          actionType: zod.enum([
-            "create",
-            "update",
-            "delete",
-            "link",
-            "unlink",
-            "status_change",
-            "import",
-          ]),
+          eventType: zod.string(),
+          actor: zod.string(),
           objectId: zod.number().optional(),
+          linkId: zod.number().optional(),
+          actionId: zod.number().optional(),
+          summary: zod.string(),
+          beforeJson: zod.record(zod.string(), zod.unknown()).optional(),
+          afterJson: zod.record(zod.string(), zod.unknown()).optional(),
+          createdAt: zod.coerce.date(),
+          actionType: zod
+            .string()
+            .optional()
+            .describe("Alias for eventType (backward compat)"),
+          description: zod
+            .string()
+            .optional()
+            .describe("Alias for summary (backward compat)"),
           objectName: zod.string().optional(),
           objectType: zod.string().optional(),
-          description: zod.string(),
-          actor: zod.string(),
           metadata: zod.record(zod.string(), zod.unknown()).optional(),
-          createdAt: zod.coerce.date(),
         }),
       ),
     }),
   );
 
 /**
- * @summary Update an existing object
+ * @summary Update an object
  */
 export const UpdateObjectParams = zod.object({
   id: zod.coerce.number(),
@@ -308,26 +489,68 @@ export const UpdateObjectBody = zod.object({
   name: zod.string().optional(),
   description: zod.string().optional(),
   status: zod
-    .enum(["active", "inactive", "warning", "critical", "archived"])
+    .enum([
+      "active",
+      "inactive",
+      "blocked",
+      "warning",
+      "down",
+      "delayed",
+      "complete",
+      "draft",
+      "unknown",
+    ])
     .optional(),
+  lifecycleState: zod
+    .enum(["proposed", "approved", "active", "deprecated", "archived"])
+    .optional(),
+  priority: zod.string().optional(),
   owner: zod.string().optional(),
-  tags: zod.array(zod.string()).optional(),
-  properties: zod.record(zod.string(), zod.unknown()).optional(),
+  location: zod.string().optional(),
+  externalId: zod.string().optional(),
+  propertiesJson: zod.record(zod.string(), zod.unknown()).optional(),
+  tagsJson: zod.array(zod.string()).optional(),
 });
 
 export const UpdateObjectResponse = zod.object({
   id: zod.number(),
-  typeKey: zod.string().describe("References ObjectType.key"),
+  objectTypeId: zod.number(),
+  typeKey: zod
+    .string()
+    .describe("Slug of the object type (denormalized for convenience)"),
+  typeLabel: zod.string().optional(),
+  typeColor: zod.string().optional(),
+  typeIcon: zod.string().optional(),
+  externalId: zod.string().optional(),
   name: zod.string(),
   description: zod.string().optional(),
-  status: zod.enum(["active", "inactive", "warning", "critical", "archived"]),
+  status: zod.enum([
+    "active",
+    "inactive",
+    "blocked",
+    "warning",
+    "down",
+    "delayed",
+    "complete",
+    "draft",
+    "unknown",
+  ]),
+  lifecycleState: zod.enum([
+    "proposed",
+    "approved",
+    "active",
+    "deprecated",
+    "archived",
+  ]),
+  priority: zod.string().optional(),
   owner: zod.string().optional(),
-  tags: zod.array(zod.string()),
-  properties: zod
-    .record(zod.string(), zod.unknown())
-    .describe("Type-specific properties stored as JSON"),
-  riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-  linkCount: zod.number().optional(),
+  location: zod.string().optional(),
+  sourceSystem: zod.string().optional(),
+  confidenceScore: zod.number(),
+  riskScore: zod.number(),
+  linkCount: zod.number(),
+  propertiesJson: zod.record(zod.string(), zod.unknown()),
+  tagsJson: zod.array(zod.string()),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });
@@ -345,7 +568,7 @@ export const DeleteObjectResponse = zod.object({
 });
 
 /**
- * @summary List all links between objects
+ * @summary List links between objects
  */
 export const ListLinksQueryParams = zod.object({
   fromObjectId: zod.coerce.number().optional(),
@@ -355,29 +578,51 @@ export const ListLinksQueryParams = zod.object({
 
 export const ListLinksResponseItem = zod.object({
   id: zod.number(),
+  linkTypeId: zod.number(),
   linkTypeKey: zod.string(),
+  linkTypeLabel: zod.string().optional(),
   fromObjectId: zod.number(),
   toObjectId: zod.number(),
   fromObject: zod
     .object({
       id: zod.number(),
-      typeKey: zod.string().describe("References ObjectType.key"),
+      objectTypeId: zod.number(),
+      typeKey: zod
+        .string()
+        .describe("Slug of the object type (denormalized for convenience)"),
+      typeLabel: zod.string().optional(),
+      typeColor: zod.string().optional(),
+      typeIcon: zod.string().optional(),
+      externalId: zod.string().optional(),
       name: zod.string(),
       description: zod.string().optional(),
       status: zod.enum([
         "active",
         "inactive",
+        "blocked",
         "warning",
-        "critical",
+        "down",
+        "delayed",
+        "complete",
+        "draft",
+        "unknown",
+      ]),
+      lifecycleState: zod.enum([
+        "proposed",
+        "approved",
+        "active",
+        "deprecated",
         "archived",
       ]),
+      priority: zod.string().optional(),
       owner: zod.string().optional(),
-      tags: zod.array(zod.string()),
-      properties: zod
-        .record(zod.string(), zod.unknown())
-        .describe("Type-specific properties stored as JSON"),
-      riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-      linkCount: zod.number().optional(),
+      location: zod.string().optional(),
+      sourceSystem: zod.string().optional(),
+      confidenceScore: zod.number(),
+      riskScore: zod.number(),
+      linkCount: zod.number(),
+      propertiesJson: zod.record(zod.string(), zod.unknown()),
+      tagsJson: zod.array(zod.string()),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     })
@@ -385,48 +630,75 @@ export const ListLinksResponseItem = zod.object({
   toObject: zod
     .object({
       id: zod.number(),
-      typeKey: zod.string().describe("References ObjectType.key"),
+      objectTypeId: zod.number(),
+      typeKey: zod
+        .string()
+        .describe("Slug of the object type (denormalized for convenience)"),
+      typeLabel: zod.string().optional(),
+      typeColor: zod.string().optional(),
+      typeIcon: zod.string().optional(),
+      externalId: zod.string().optional(),
       name: zod.string(),
       description: zod.string().optional(),
       status: zod.enum([
         "active",
         "inactive",
+        "blocked",
         "warning",
-        "critical",
+        "down",
+        "delayed",
+        "complete",
+        "draft",
+        "unknown",
+      ]),
+      lifecycleState: zod.enum([
+        "proposed",
+        "approved",
+        "active",
+        "deprecated",
         "archived",
       ]),
+      priority: zod.string().optional(),
       owner: zod.string().optional(),
-      tags: zod.array(zod.string()),
-      properties: zod
-        .record(zod.string(), zod.unknown())
-        .describe("Type-specific properties stored as JSON"),
-      riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-      linkCount: zod.number().optional(),
+      location: zod.string().optional(),
+      sourceSystem: zod.string().optional(),
+      confidenceScore: zod.number(),
+      riskScore: zod.number(),
+      linkCount: zod.number(),
+      propertiesJson: zod.record(zod.string(), zod.unknown()),
+      tagsJson: zod.array(zod.string()),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     })
     .optional(),
-  properties: zod.record(zod.string(), zod.unknown()),
+  description: zod.string().optional(),
+  strength: zod.number(),
+  confidenceScore: zod.number(),
+  sourceSystem: zod.string().optional(),
+  propertiesJson: zod.record(zod.string(), zod.unknown()),
   createdAt: zod.coerce.date(),
 });
 export const ListLinksResponse = zod.array(ListLinksResponseItem);
 
 /**
- * @summary Create a relationship between two objects
+ * @summary Create a relationship
  */
-export const createLinkBodyPropertiesDefault = {};
+export const createLinkBodyStrengthDefault = 100;
+export const createLinkBodyPropertiesJsonDefault = {};
 
 export const CreateLinkBody = zod.object({
   linkTypeKey: zod.string(),
   fromObjectId: zod.number(),
   toObjectId: zod.number(),
-  properties: zod
+  description: zod.string().optional(),
+  strength: zod.number().default(createLinkBodyStrengthDefault),
+  propertiesJson: zod
     .record(zod.string(), zod.unknown())
-    .default(createLinkBodyPropertiesDefault),
+    .default(createLinkBodyPropertiesJsonDefault),
 });
 
 /**
- * @summary Remove a relationship between objects
+ * @summary Remove a relationship
  */
 export const DeleteLinkParams = zod.object({
   id: zod.coerce.number(),
@@ -438,41 +710,170 @@ export const DeleteLinkResponse = zod.object({
 });
 
 /**
- * @summary List audit log entries
+ * @summary List immutable audit events
+ */
+export const listAuditEventsQueryLimitDefault = 50;
+export const listAuditEventsQueryOffsetDefault = 0;
+
+export const ListAuditEventsQueryParams = zod.object({
+  objectId: zod.coerce.number().optional(),
+  eventType: zod.coerce.string().optional(),
+  actor: zod.coerce.string().optional(),
+  limit: zod.coerce.number().default(listAuditEventsQueryLimitDefault),
+  offset: zod.coerce.number().default(listAuditEventsQueryOffsetDefault),
+});
+
+export const ListAuditEventsResponseItem = zod.object({
+  id: zod.number(),
+  eventType: zod.string(),
+  actor: zod.string(),
+  objectId: zod.number().optional(),
+  linkId: zod.number().optional(),
+  actionId: zod.number().optional(),
+  summary: zod.string(),
+  beforeJson: zod.record(zod.string(), zod.unknown()).optional(),
+  afterJson: zod.record(zod.string(), zod.unknown()).optional(),
+  createdAt: zod.coerce.date(),
+  actionType: zod
+    .string()
+    .optional()
+    .describe("Alias for eventType (backward compat)"),
+  description: zod
+    .string()
+    .optional()
+    .describe("Alias for summary (backward compat)"),
+  objectName: zod.string().optional(),
+  objectType: zod.string().optional(),
+  metadata: zod.record(zod.string(), zod.unknown()).optional(),
+});
+export const ListAuditEventsResponse = zod.array(ListAuditEventsResponseItem);
+
+/**
+ * @summary List audit events (alias for backward compatibility)
  */
 export const listActionsQueryLimitDefault = 50;
 export const listActionsQueryOffsetDefault = 0;
 
 export const ListActionsQueryParams = zod.object({
-  objectId: zod.coerce.number().optional().describe("Filter by object ID"),
-  actionType: zod.coerce.string().optional().describe("Filter by action type"),
+  objectId: zod.coerce.number().optional(),
+  actionType: zod.coerce.string().optional(),
   limit: zod.coerce.number().default(listActionsQueryLimitDefault),
   offset: zod.coerce.number().default(listActionsQueryOffsetDefault),
 });
 
 export const ListActionsResponseItem = zod.object({
   id: zod.number(),
-  actionType: zod.enum([
-    "create",
-    "update",
-    "delete",
-    "link",
-    "unlink",
-    "status_change",
-    "import",
-  ]),
+  eventType: zod.string(),
+  actor: zod.string(),
   objectId: zod.number().optional(),
+  linkId: zod.number().optional(),
+  actionId: zod.number().optional(),
+  summary: zod.string(),
+  beforeJson: zod.record(zod.string(), zod.unknown()).optional(),
+  afterJson: zod.record(zod.string(), zod.unknown()).optional(),
+  createdAt: zod.coerce.date(),
+  actionType: zod
+    .string()
+    .optional()
+    .describe("Alias for eventType (backward compat)"),
+  description: zod
+    .string()
+    .optional()
+    .describe("Alias for summary (backward compat)"),
   objectName: zod.string().optional(),
   objectType: zod.string().optional(),
-  description: zod.string(),
-  actor: zod.string(),
   metadata: zod.record(zod.string(), zod.unknown()).optional(),
-  createdAt: zod.coerce.date(),
 });
 export const ListActionsResponse = zod.array(ListActionsResponseItem);
 
 /**
- * @summary Get platform-wide statistics and counts
+ * @summary List workflow actions (maker-checker queue)
+ */
+export const listWorkflowActionsQueryLimitDefault = 50;
+
+export const ListWorkflowActionsQueryParams = zod.object({
+  status: zod.coerce.string().optional(),
+  limit: zod.coerce.number().default(listWorkflowActionsQueryLimitDefault),
+});
+
+export const ListWorkflowActionsResponseItem = zod.object({
+  id: zod.number(),
+  actionTypeId: zod.number().optional(),
+  actionTypeName: zod.string().optional(),
+  targetObjectId: zod.number().optional(),
+  targetObjectName: zod.string().optional(),
+  status: zod.enum([
+    "draft",
+    "pending_review",
+    "approved",
+    "rejected",
+    "completed",
+    "failed",
+  ]),
+  requestedBy: zod.string(),
+  reviewedBy: zod.string().optional(),
+  payloadJson: zod.record(zod.string(), zod.unknown()),
+  resultJson: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  reviewedAt: zod.coerce.date().optional(),
+  completedAt: zod.coerce.date().optional(),
+});
+export const ListWorkflowActionsResponse = zod.array(
+  ListWorkflowActionsResponseItem,
+);
+
+/**
+ * @summary Submit a workflow action for review or immediate execution
+ */
+export const createWorkflowActionBodyPayloadJsonDefault = {};
+
+export const CreateWorkflowActionBody = zod.object({
+  actionTypeSlug: zod.string(),
+  targetObjectId: zod.number(),
+  requestedBy: zod.string(),
+  payloadJson: zod
+    .record(zod.string(), zod.unknown())
+    .default(createWorkflowActionBodyPayloadJsonDefault),
+});
+
+/**
+ * @summary Approve or reject a workflow action
+ */
+export const ReviewWorkflowActionParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ReviewWorkflowActionBody = zod.object({
+  decision: zod.enum(["approve", "reject"]),
+  reviewedBy: zod.string(),
+  notes: zod.string().optional(),
+});
+
+export const ReviewWorkflowActionResponse = zod.object({
+  id: zod.number(),
+  actionTypeId: zod.number().optional(),
+  actionTypeName: zod.string().optional(),
+  targetObjectId: zod.number().optional(),
+  targetObjectName: zod.string().optional(),
+  status: zod.enum([
+    "draft",
+    "pending_review",
+    "approved",
+    "rejected",
+    "completed",
+    "failed",
+  ]),
+  requestedBy: zod.string(),
+  reviewedBy: zod.string().optional(),
+  payloadJson: zod.record(zod.string(), zod.unknown()),
+  resultJson: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  reviewedAt: zod.coerce.date().optional(),
+  completedAt: zod.coerce.date().optional(),
+});
+
+/**
+ * @summary Platform-wide statistics
  */
 export const GetDashboardStatsResponse = zod.object({
   totalObjects: zod.number(),
@@ -493,35 +894,58 @@ export const GetDashboardStatsResponse = zod.object({
   totalLinks: zod.number(),
   criticalObjects: zod.number(),
   warningObjects: zod.number(),
+  blockedObjects: zod.number(),
+  downObjects: zod.number(),
   recentActionsCount: zod.number(),
   topRisks: zod.array(
     zod.object({
       id: zod.number(),
-      typeKey: zod.string().describe("References ObjectType.key"),
+      objectTypeId: zod.number(),
+      typeKey: zod
+        .string()
+        .describe("Slug of the object type (denormalized for convenience)"),
+      typeLabel: zod.string().optional(),
+      typeColor: zod.string().optional(),
+      typeIcon: zod.string().optional(),
+      externalId: zod.string().optional(),
       name: zod.string(),
       description: zod.string().optional(),
       status: zod.enum([
         "active",
         "inactive",
+        "blocked",
         "warning",
-        "critical",
+        "down",
+        "delayed",
+        "complete",
+        "draft",
+        "unknown",
+      ]),
+      lifecycleState: zod.enum([
+        "proposed",
+        "approved",
+        "active",
+        "deprecated",
         "archived",
       ]),
+      priority: zod.string().optional(),
       owner: zod.string().optional(),
-      tags: zod.array(zod.string()),
-      properties: zod
-        .record(zod.string(), zod.unknown())
-        .describe("Type-specific properties stored as JSON"),
-      riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-      linkCount: zod.number().optional(),
+      location: zod.string().optional(),
+      sourceSystem: zod.string().optional(),
+      confidenceScore: zod.number(),
+      riskScore: zod.number(),
+      linkCount: zod.number(),
+      propertiesJson: zod.record(zod.string(), zod.unknown()),
+      tagsJson: zod.array(zod.string()),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     }),
   ),
+  pendingWorkflowActions: zod.number(),
 });
 
 /**
- * @summary Get recent activity feed across all objects
+ * @summary Recent audit event feed
  */
 export const getRecentActivityQueryLimitDefault = 20;
 
@@ -531,42 +955,40 @@ export const GetRecentActivityQueryParams = zod.object({
 
 export const GetRecentActivityResponseItem = zod.object({
   id: zod.number(),
-  actionType: zod.enum([
-    "create",
-    "update",
-    "delete",
-    "link",
-    "unlink",
-    "status_change",
-    "import",
-  ]),
+  eventType: zod.string(),
+  actor: zod.string(),
   objectId: zod.number().optional(),
+  linkId: zod.number().optional(),
+  actionId: zod.number().optional(),
+  summary: zod.string(),
+  beforeJson: zod.record(zod.string(), zod.unknown()).optional(),
+  afterJson: zod.record(zod.string(), zod.unknown()).optional(),
+  createdAt: zod.coerce.date(),
+  actionType: zod
+    .string()
+    .optional()
+    .describe("Alias for eventType (backward compat)"),
+  description: zod
+    .string()
+    .optional()
+    .describe("Alias for summary (backward compat)"),
   objectName: zod.string().optional(),
   objectType: zod.string().optional(),
-  description: zod.string(),
-  actor: zod.string(),
   metadata: zod.record(zod.string(), zod.unknown()).optional(),
-  createdAt: zod.coerce.date(),
 });
 export const GetRecentActivityResponse = zod.array(
   GetRecentActivityResponseItem,
 );
 
 /**
- * @summary Get nodes and edges for the graph explorer
+ * @summary Nodes and edges for the graph explorer
  */
 export const getGraphDataQueryDepthDefault = 2;
 
 export const GetGraphDataQueryParams = zod.object({
-  type: zod.coerce.string().optional().describe("Filter by object type"),
-  rootObjectId: zod.coerce
-    .number()
-    .optional()
-    .describe("Root node to expand from"),
-  depth: zod.coerce
-    .number()
-    .default(getGraphDataQueryDepthDefault)
-    .describe("Traversal depth from root"),
+  type: zod.coerce.string().optional(),
+  rootObjectId: zod.coerce.number().optional(),
+  depth: zod.coerce.number().default(getGraphDataQueryDepthDefault),
 });
 
 export const GetGraphDataResponse = zod.object({
@@ -594,7 +1016,7 @@ export const GetGraphDataResponse = zod.object({
 });
 
 /**
- * @summary Get risk summary and scoring across all objects
+ * @summary Risk summary and scoring
  */
 export const GetRiskSummaryResponse = zod.object({
   highRiskCount: zod.number(),
@@ -603,23 +1025,43 @@ export const GetRiskSummaryResponse = zod.object({
   criticalObjects: zod.array(
     zod.object({
       id: zod.number(),
-      typeKey: zod.string().describe("References ObjectType.key"),
+      objectTypeId: zod.number(),
+      typeKey: zod
+        .string()
+        .describe("Slug of the object type (denormalized for convenience)"),
+      typeLabel: zod.string().optional(),
+      typeColor: zod.string().optional(),
+      typeIcon: zod.string().optional(),
+      externalId: zod.string().optional(),
       name: zod.string(),
       description: zod.string().optional(),
       status: zod.enum([
         "active",
         "inactive",
+        "blocked",
         "warning",
-        "critical",
+        "down",
+        "delayed",
+        "complete",
+        "draft",
+        "unknown",
+      ]),
+      lifecycleState: zod.enum([
+        "proposed",
+        "approved",
+        "active",
+        "deprecated",
         "archived",
       ]),
+      priority: zod.string().optional(),
       owner: zod.string().optional(),
-      tags: zod.array(zod.string()),
-      properties: zod
-        .record(zod.string(), zod.unknown())
-        .describe("Type-specific properties stored as JSON"),
-      riskScore: zod.number().optional().describe("Computed risk score 0-100"),
-      linkCount: zod.number().optional(),
+      location: zod.string().optional(),
+      sourceSystem: zod.string().optional(),
+      confidenceScore: zod.number(),
+      riskScore: zod.number(),
+      linkCount: zod.number(),
+      propertiesJson: zod.record(zod.string(), zod.unknown()),
+      tagsJson: zod.array(zod.string()),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     }),
@@ -643,7 +1085,7 @@ export const GetRiskSummaryResponse = zod.object({
 });
 
 /**
- * @summary Detect operational bottlenecks — objects with highest link density or critical status
+ * @summary Operational bottleneck detection
  */
 export const GetBottlenecksResponseItem = zod.object({
   objectId: zod.number(),
@@ -652,21 +1094,18 @@ export const GetBottlenecksResponseItem = zod.object({
   status: zod.string(),
   linkCount: zod.number(),
   riskScore: zod.number(),
-  reason: zod.string().describe("Why this is a bottleneck"),
+  reason: zod.string(),
   impactedObjectIds: zod.array(zod.number()),
 });
 export const GetBottlenecksResponse = zod.array(GetBottlenecksResponseItem);
 
 /**
- * @summary Import objects from CSV data
+ * @summary Import objects from CSV
  */
 export const ImportCsvBody = zod.object({
-  typeKey: zod.string().describe("Object type for imported rows"),
-  csvData: zod.string().describe("Raw CSV content"),
-  fieldMapping: zod
-    .record(zod.string(), zod.string())
-    .optional()
-    .describe("Maps CSV column names to object field names"),
+  typeKey: zod.string(),
+  csvData: zod.string(),
+  fieldMapping: zod.record(zod.string(), zod.string()).optional(),
 });
 
 export const ImportCsvResponse = zod.object({
@@ -674,14 +1113,56 @@ export const ImportCsvResponse = zod.object({
   created: zod.number(),
   errors: zod.array(zod.string()),
   message: zod.string(),
+  importId: zod.number().optional(),
 });
 
 /**
- * @summary Seed the platform with demo manufacturing data
+ * @summary Seed comprehensive demo manufacturing data
  */
 export const SeedDemoDataResponse = zod.object({
   success: zod.boolean(),
   created: zod.number(),
   errors: zod.array(zod.string()),
   message: zod.string(),
+  importId: zod.number().optional(),
+});
+
+/**
+ * @summary List saved views
+ */
+export const ListSavedViewsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().optional(),
+  viewType: zod.string(),
+  configJson: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListSavedViewsResponse = zod.array(ListSavedViewsResponseItem);
+
+/**
+ * @summary Save a view configuration
+ */
+export const createSavedViewBodyConfigJsonDefault = {};
+
+export const CreateSavedViewBody = zod.object({
+  name: zod.string(),
+  description: zod.string().optional(),
+  viewType: zod.string(),
+  configJson: zod
+    .record(zod.string(), zod.unknown())
+    .default(createSavedViewBodyConfigJsonDefault),
+});
+
+/**
+ * @summary Delete a saved view
+ */
+export const DeleteSavedViewParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteSavedViewResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string().optional(),
 });

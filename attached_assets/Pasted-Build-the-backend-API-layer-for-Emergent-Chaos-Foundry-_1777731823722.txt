@@ -1,0 +1,143 @@
+Build the backend API layer for Emergent Chaos Foundry.
+
+Goal:
+Expose the ontology database through clean, documented API routes.
+
+Required API groups:
+
+1. Object Types API
+Routes:
+- GET /api/object-types
+- GET /api/object-types/:id
+- POST /api/object-types
+- PATCH /api/object-types/:id
+- DELETE /api/object-types/:id
+
+2. Objects API
+Routes:
+- GET /api/objects
+- GET /api/objects/:id
+- POST /api/objects
+- PATCH /api/objects/:id
+- DELETE /api/objects/:id
+
+Query filters for GET /api/objects:
+- object_type_id
+- status
+- lifecycle_state
+- priority
+- owner
+- tag
+- search
+
+3. Link Types API
+Routes:
+- GET /api/link-types
+- GET /api/link-types/:id
+- POST /api/link-types
+- PATCH /api/link-types/:id
+- DELETE /api/link-types/:id
+
+4. Links API
+Routes:
+- GET /api/links
+- GET /api/links/:id
+- POST /api/links
+- PATCH /api/links/:id
+- DELETE /api/links/:id
+
+Query filters:
+- from_object_id
+- to_object_id
+- link_type_id
+
+5. Entity Detail API
+Route:
+- GET /api/ontology/entity/:id
+
+This route must return:
+- object details
+- object type
+- incoming links
+- outgoing links
+- linked objects
+- recent audit events
+- available actions for the object
+
+6. Graph API
+Route:
+- GET /api/ontology/graph
+
+Query filters:
+- object_type
+- status
+- risk_only
+- depth
+- root_object_id
+
+Return:
+- nodes
+- edges
+- node metadata
+- edge metadata
+
+7. Dashboard API
+Route:
+- GET /api/dashboard/summary
+
+Return:
+- total object count
+- total relationship count
+- count by object type
+- count by status
+- blocked objects
+- high-priority risks
+- down machines
+- delayed orders
+- missing dependencies
+- top operational alerts
+
+8. Risk API
+Routes:
+- GET /api/risk/findings
+- GET /api/risk/impact/:objectId
+
+Risk findings should detect:
+- blocked production orders
+- down machines connected to active production orders
+- high-priority risks connected to orders
+- parts with no material link
+- parts with no supplier chain
+- work centers with too many dependent active orders
+- objects with unknown status
+- stale decisions or unresolved incidents
+
+9. Actions API
+Routes:
+- GET /api/action-types
+- GET /api/actions
+- POST /api/actions
+- POST /api/actions/:id/approve
+- POST /api/actions/:id/reject
+- POST /api/actions/:id/execute
+
+Action execution must:
+- update the target object or relationship
+- write an audit event
+- return before/after state
+- fail safely if invalid
+
+10. Audit API
+Routes:
+- GET /api/audit-events
+- GET /api/audit-events/:id
+
+Requirements:
+- Use consistent error responses.
+- Validate request bodies.
+- Avoid silent failures.
+- Keep route handlers readable.
+- Put business logic into service/helper modules instead of giant route files.
+- Add API documentation to README or API.md.
+- Test routes manually inside Replit.
+- Update BUILD_PLAN.md after completion.

@@ -7,7 +7,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 import { actionTypesTable } from "./actionTypes";
 import { objectsTable } from "./objects";
 
@@ -46,5 +45,3 @@ export const insertWorkflowActionSchema = createInsertSchema(workflowActionsTabl
 
 export const selectWorkflowActionSchema = createSelectSchema(workflowActionsTable);
 
-export type InsertWorkflowAction = z.infer<typeof insertWorkflowActionSchema>;
-export type SelectWorkflowAction = typeof workflowActionsTable.$inferSelect;

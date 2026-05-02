@@ -6,7 +6,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 
 /**
  * saved_views — persisted filter/query configurations for the UI.
@@ -33,5 +32,3 @@ export const insertSavedViewSchema = createInsertSchema(savedViewsTable).omit({
 
 export const selectSavedViewSchema = createSelectSchema(savedViewsTable);
 
-export type InsertSavedView = z.infer<typeof insertSavedViewSchema>;
-export type SelectSavedView = typeof savedViewsTable.$inferSelect;

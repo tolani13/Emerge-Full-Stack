@@ -1,131 +1,96 @@
 import { Router } from "express";
-import { eq, sql } from "drizzle-orm";
-import { db, objectsTable, linksTable } from "@workspace/db";
-import { OBJECT_TYPES } from "./objectTypes";
+import { eq } from "drizzle-orm";
+import { db, schema } from "../services/db";
+import { getObjectTypeMap } from "../services/objectTypeService";
+import { getLinkTypeMap } from "../services/linkTypeService";
 
 const router = Router();
 
-router.get("/graph/data", async (req, res) => {
-  const typeFilter = req.query.type ? String(req.query.type) : undefined;
-  const rootObjectId = req.query.rootObjectId ? parseInt(String(req.query.rootObjectId), 10) : undefined;
-  const depth = Math.min(parseInt(String(req.query.depth ?? "2"), 10) || 2, 3);
+// GET /api/graph/data   (legacy)
+// GET /api/ontology/graph
+const graphHandler = async (req: any, res: any) => {
+  const typeFilter    = req.query.type        as string | undefined;
+  const statusFilter  = req.query.status      as string | undefined;
+  const riskOnly      = req.query.risk_only === "true";
+  const rootObjectId  = req.query.rootObjectId ? parseInt(req.query.rootObjectId as string, 10) : undefined;
+  const depth         = Math.min(parseInt((req.query.depth as string) ?? "2", 10), 4);
 
-  const typeMap = new Map(OBJECT_TYPES.map((t) => [t.key, t]));
+  const [typeMap, ltMap] = await Promise.all([getObjectTypeMap(), getLinkTypeMap()]);
 
-  let objects: typeof objectsTable.$inferSelect[];
-  let links: typeof linksTable.$inferSelect[];
-
-  if (rootObjectId && !isNaN(rootObjectId)) {
-    const visited = new Set<number>([rootObjectId]);
-    const frontier = new Set<number>([rootObjectId]);
-
-    for (let d = 0; d < depth; d++) {
-      if (frontier.size === 0) break;
-      const frontierArr = [...frontier];
-      frontier.clear();
-
-      const connectedLinks = await db
-        .select()
-        .from(linksTable)
-        .where(
-          sql`${linksTable.fromObjectId} = ANY(${sql.raw(`ARRAY[${frontierArr.join(",")}]`)}) OR ${linksTable.toObjectId} = ANY(${sql.raw(`ARRAY[${frontierArr.join(",")}]`)})`
-        );
-
-      for (const link of connectedLinks) {
-        if (!visited.has(link.fromObjectId)) {
-          visited.add(link.fromObjectId);
-          frontier.add(link.fromObjectId);
-        }
-        if (!visited.has(link.toObjectId)) {
-          visited.add(link.toObjectId);
-          frontier.add(link.toObjectId);
-        }
-      }
+  // Resolve type filter to ID
+  let filterTypeId: number | undefined;
+  if (typeFilter) {
+    for (const [id, t] of typeMap) {
+      if (t.slug === typeFilter) { filterTypeId = id; break; }
     }
-
-    const visitedArr = [...visited];
-    objects = await db
-      .select()
-      .from(objectsTable)
-      .where(sql`${objectsTable.id} = ANY(${sql.raw(`ARRAY[${visitedArr.join(",")}]`)})`);
-
-    const objectIds = objects.map((o) => o.id);
-    links = await db
-      .select()
-      .from(linksTable)
-      .where(
-        sql`${linksTable.fromObjectId} = ANY(${sql.raw(`ARRAY[${objectIds.join(",")}]`)}) AND ${linksTable.toObjectId} = ANY(${sql.raw(`ARRAY[${objectIds.join(",")}]`)})`
-      );
-  } else if (typeFilter) {
-    objects = await db
-      .select()
-      .from(objectsTable)
-      .where(eq(objectsTable.typeKey, typeFilter))
-      .limit(100);
-
-    const objectIds = objects.map((o) => o.id);
-    if (objectIds.length === 0) {
-      res.json({ nodes: [], edges: [] });
-      return;
-    }
-
-    links = await db
-      .select()
-      .from(linksTable)
-      .where(
-        sql`${linksTable.fromObjectId} = ANY(${sql.raw(`ARRAY[${objectIds.join(",")}]`)}) OR ${linksTable.toObjectId} = ANY(${sql.raw(`ARRAY[${objectIds.join(",")}]`)})`
-      );
-
-    const linkedIds = new Set<number>([
-      ...objectIds,
-      ...links.map((l) => l.fromObjectId),
-      ...links.map((l) => l.toObjectId),
-    ]);
-
-    const allIds = [...linkedIds];
-    objects = await db
-      .select()
-      .from(objectsTable)
-      .where(sql`${objectsTable.id} = ANY(${sql.raw(`ARRAY[${allIds.join(",")}]`)})`)
-      .limit(150);
-  } else {
-    objects = await db.select().from(objectsTable).limit(100);
-    const objectIds = objects.map((o) => o.id);
-    if (objectIds.length === 0) {
-      res.json({ nodes: [], edges: [] });
-      return;
-    }
-    links = await db
-      .select()
-      .from(linksTable)
-      .where(
-        sql`${linksTable.fromObjectId} = ANY(${sql.raw(`ARRAY[${objectIds.join(",")}]`)}) AND ${linksTable.toObjectId} = ANY(${sql.raw(`ARRAY[${objectIds.join(",")}]`)})`
-      );
   }
 
-  const nodes = objects.map((obj) => ({
-    id: `node-${obj.id}`,
-    objectId: obj.id,
-    label: obj.name,
-    typeKey: obj.typeKey,
-    status: obj.status,
-    color: typeMap.get(obj.typeKey)?.color ?? "#6B7280",
-    riskScore: obj.riskScore,
-    linkCount: obj.linkCount,
-  }));
+  let allObjects = await db.select().from(schema.objectsTable);
+  let allLinks   = await db.select().from(schema.linksTable);
 
-  const objectIdSet = new Set(objects.map((o) => o.id));
-  const edges = links
-    .filter((l) => objectIdSet.has(l.fromObjectId) && objectIdSet.has(l.toObjectId))
-    .map((link) => ({
-      id: `edge-${link.id}`,
-      source: `node-${link.fromObjectId}`,
-      target: `node-${link.toObjectId}`,
-      linkTypeKey: link.linkTypeKey,
-      label: link.linkTypeKey.replace(/_/g, " "),
-    }));
+  // Apply filters
+  if (filterTypeId !== undefined) {
+    allObjects = allObjects.filter((o) => o.objectTypeId === filterTypeId);
+    const objectIds = new Set(allObjects.map((o) => o.id));
+    allLinks = allLinks.filter((l) => objectIds.has(l.fromObjectId) && objectIds.has(l.toObjectId));
+  }
+  if (statusFilter) {
+    allObjects = allObjects.filter((o) => o.status === statusFilter);
+    const objectIds = new Set(allObjects.map((o) => o.id));
+    allLinks = allLinks.filter((l) => objectIds.has(l.fromObjectId) && objectIds.has(l.toObjectId));
+  }
+  if (riskOnly) {
+    allObjects = allObjects.filter((o) => o.riskScore > 0 || o.status === "critical" || o.status === "blocked" || o.status === "down");
+    const objectIds = new Set(allObjects.map((o) => o.id));
+    allLinks = allLinks.filter((l) => objectIds.has(l.fromObjectId) && objectIds.has(l.toObjectId));
+  }
+
+  // BFS depth limit from root
+  if (rootObjectId !== undefined) {
+    const visited = new Set<number>();
+    const queue: { id: number; d: number }[] = [{ id: rootObjectId, d: 0 }];
+    while (queue.length > 0) {
+      const { id, d } = queue.shift()!;
+      if (visited.has(id) || d > depth) continue;
+      visited.add(id);
+      for (const lnk of allLinks) {
+        if (lnk.fromObjectId === id && !visited.has(lnk.toObjectId)) queue.push({ id: lnk.toObjectId, d: d + 1 });
+        if (lnk.toObjectId === id && !visited.has(lnk.fromObjectId)) queue.push({ id: lnk.fromObjectId, d: d + 1 });
+      }
+    }
+    allObjects = allObjects.filter((o) => visited.has(o.id));
+    allLinks   = allLinks.filter((l) => visited.has(l.fromObjectId) && visited.has(l.toObjectId));
+  }
+
+  const nodes = allObjects.map((obj) => {
+    const ot = typeMap.get(obj.objectTypeId);
+    return {
+      id: `obj-${obj.id}`,
+      objectId: obj.id,
+      label: obj.name,
+      typeKey: ot?.slug ?? "unknown",
+      status: obj.status,
+      color: ot?.color ?? "#6B7280",
+      riskScore: obj.riskScore,
+      linkCount: obj.linkCount,
+    };
+  });
+
+  const edges = allLinks.map((lnk) => {
+    const lt = ltMap.get(lnk.linkTypeId);
+    return {
+      id: `lnk-${lnk.id}`,
+      source: `obj-${lnk.fromObjectId}`,
+      target: `obj-${lnk.toObjectId}`,
+      linkTypeKey: lt?.slug ?? "unknown",
+      label: lt?.name ?? "Link",
+    };
+  });
 
   res.json({ nodes, edges });
-});
+};
+
+router.get("/data",  graphHandler);
+router.get("/graph", graphHandler);
 
 export default router;

@@ -7,7 +7,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 
 /**
  * imports — tracks every data import operation.
@@ -59,7 +58,3 @@ export const insertImportRowSchema = createInsertSchema(importRowsTable).omit({
 export const selectImportSchema = createSelectSchema(importsTable);
 export const selectImportRowSchema = createSelectSchema(importRowsTable);
 
-export type InsertImport = z.infer<typeof insertImportSchema>;
-export type InsertImportRow = z.infer<typeof insertImportRowSchema>;
-export type SelectImport = typeof importsTable.$inferSelect;
-export type SelectImportRow = typeof importRowsTable.$inferSelect;

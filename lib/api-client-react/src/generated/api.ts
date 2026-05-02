@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Emergent Chaos Foundry — Industrial Ontology Operating System API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
@@ -17,10 +17,14 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  AuditAction,
+  ActionType,
+  AuditEvent,
   BottleneckItem,
   CreateLinkBody,
   CreateObjectBody,
+  CreateObjectTypeBody,
+  CreateSavedViewBody,
+  CreateWorkflowActionBody,
   CsvImportBody,
   DashboardStats,
   ErrorResponse,
@@ -31,16 +35,21 @@ import type {
   ImportResult,
   LinkType,
   ListActionsParams,
+  ListAuditEventsParams,
   ListLinksParams,
   ListObjectsParams,
+  ListWorkflowActionsParams,
   ObjectDetail,
   ObjectListResponse,
   ObjectType,
   OntologyLink,
   OntologyObject,
+  ReviewWorkflowActionBody,
   RiskSummary,
+  SavedView,
   SuccessResponse,
   UpdateObjectBody,
+  WorkflowAction,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -203,6 +212,92 @@ export function useListObjectTypes<
 }
 
 /**
+ * @summary Create a custom object type
+ */
+export const getCreateObjectTypeUrl = () => {
+  return `/api/object-types`;
+};
+
+export const createObjectType = async (
+  createObjectTypeBody: CreateObjectTypeBody,
+  options?: RequestInit,
+): Promise<ObjectType> => {
+  return customFetch<ObjectType>(getCreateObjectTypeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createObjectTypeBody),
+  });
+};
+
+export const getCreateObjectTypeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createObjectType>>,
+    TError,
+    { data: BodyType<CreateObjectTypeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createObjectType>>,
+  TError,
+  { data: BodyType<CreateObjectTypeBody> },
+  TContext
+> => {
+  const mutationKey = ["createObjectType"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createObjectType>>,
+    { data: BodyType<CreateObjectTypeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createObjectType(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateObjectTypeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createObjectType>>
+>;
+export type CreateObjectTypeMutationBody = BodyType<CreateObjectTypeBody>;
+export type CreateObjectTypeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a custom object type
+ */
+export const useCreateObjectType = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createObjectType>>,
+    TError,
+    { data: BodyType<CreateObjectTypeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createObjectType>>,
+  TError,
+  { data: BodyType<CreateObjectTypeBody> },
+  TContext
+> => {
+  return useMutation(getCreateObjectTypeMutationOptions(options));
+};
+
+/**
  * @summary List all link type definitions
  */
 export const getListLinkTypesUrl = () => {
@@ -278,7 +373,82 @@ export function useListLinkTypes<
 }
 
 /**
- * @summary List all ontology objects with optional filters
+ * @summary List all workflow action type definitions
+ */
+export const getListActionTypesUrl = () => {
+  return `/api/action-types`;
+};
+
+export const listActionTypes = async (
+  options?: RequestInit,
+): Promise<ActionType[]> => {
+  return customFetch<ActionType[]>(getListActionTypesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListActionTypesQueryKey = () => {
+  return [`/api/action-types`] as const;
+};
+
+export const getListActionTypesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listActionTypes>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listActionTypes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListActionTypesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listActionTypes>>> = ({
+    signal,
+  }) => listActionTypes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listActionTypes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListActionTypesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listActionTypes>>
+>;
+export type ListActionTypesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all workflow action type definitions
+ */
+
+export function useListActionTypes<
+  TData = Awaited<ReturnType<typeof listActionTypes>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listActionTypes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListActionTypesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List ontology objects with filters
  */
 export const getListObjectsUrl = (params?: ListObjectsParams) => {
   const normalizedParams = new URLSearchParams();
@@ -345,7 +515,7 @@ export type ListObjectsQueryResult = NonNullable<
 export type ListObjectsQueryError = ErrorType<unknown>;
 
 /**
- * @summary List all ontology objects with optional filters
+ * @summary List ontology objects with filters
  */
 
 export function useListObjects<
@@ -458,7 +628,7 @@ export const useCreateObject = <
 };
 
 /**
- * @summary Get a single object with its links and related objects
+ * @summary Get object detail with links and audit trail
  */
 export const getGetObjectUrl = (id: number) => {
   return `/api/objects/${id}`;
@@ -516,7 +686,7 @@ export type GetObjectQueryResult = NonNullable<
 export type GetObjectQueryError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Get a single object with its links and related objects
+ * @summary Get object detail with links and audit trail
  */
 
 export function useGetObject<
@@ -543,7 +713,7 @@ export function useGetObject<
 }
 
 /**
- * @summary Update an existing object
+ * @summary Update an object
  */
 export const getUpdateObjectUrl = (id: number) => {
   return `/api/objects/${id}`;
@@ -607,7 +777,7 @@ export type UpdateObjectMutationBody = BodyType<UpdateObjectBody>;
 export type UpdateObjectMutationError = ErrorType<ErrorResponse>;
 
 /**
- * @summary Update an existing object
+ * @summary Update an object
  */
 export const useUpdateObject = <
   TError = ErrorType<ErrorResponse>,
@@ -714,7 +884,7 @@ export const useDeleteObject = <
 };
 
 /**
- * @summary List all links between objects
+ * @summary List links between objects
  */
 export const getListLinksUrl = (params?: ListLinksParams) => {
   const normalizedParams = new URLSearchParams();
@@ -781,7 +951,7 @@ export type ListLinksQueryResult = NonNullable<
 export type ListLinksQueryError = ErrorType<unknown>;
 
 /**
- * @summary List all links between objects
+ * @summary List links between objects
  */
 
 export function useListLinks<
@@ -808,7 +978,7 @@ export function useListLinks<
 }
 
 /**
- * @summary Create a relationship between two objects
+ * @summary Create a relationship
  */
 export const getCreateLinkUrl = () => {
   return `/api/links`;
@@ -871,7 +1041,7 @@ export type CreateLinkMutationBody = BodyType<CreateLinkBody>;
 export type CreateLinkMutationError = ErrorType<unknown>;
 
 /**
- * @summary Create a relationship between two objects
+ * @summary Create a relationship
  */
 export const useCreateLink = <
   TError = ErrorType<unknown>,
@@ -894,7 +1064,7 @@ export const useCreateLink = <
 };
 
 /**
- * @summary Remove a relationship between objects
+ * @summary Remove a relationship
  */
 export const getDeleteLinkUrl = (id: number) => {
   return `/api/links/${id}`;
@@ -955,7 +1125,7 @@ export type DeleteLinkMutationResult = NonNullable<
 export type DeleteLinkMutationError = ErrorType<unknown>;
 
 /**
- * @summary Remove a relationship between objects
+ * @summary Remove a relationship
  */
 export const useDeleteLink = <
   TError = ErrorType<unknown>,
@@ -978,7 +1148,101 @@ export const useDeleteLink = <
 };
 
 /**
- * @summary List audit log entries
+ * @summary List immutable audit events
+ */
+export const getListAuditEventsUrl = (params?: ListAuditEventsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/audit-events?${stringifiedParams}`
+    : `/api/audit-events`;
+};
+
+export const listAuditEvents = async (
+  params?: ListAuditEventsParams,
+  options?: RequestInit,
+): Promise<AuditEvent[]> => {
+  return customFetch<AuditEvent[]>(getListAuditEventsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAuditEventsQueryKey = (params?: ListAuditEventsParams) => {
+  return [`/api/audit-events`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAuditEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAuditEventsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAuditEvents>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAuditEventsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAuditEvents>>> = ({
+    signal,
+  }) => listAuditEvents(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAuditEvents>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAuditEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAuditEvents>>
+>;
+export type ListAuditEventsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List immutable audit events
+ */
+
+export function useListAuditEvents<
+  TData = Awaited<ReturnType<typeof listAuditEvents>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAuditEventsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAuditEvents>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAuditEventsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List audit events (alias for backward compatibility)
  */
 export const getListActionsUrl = (params?: ListActionsParams) => {
   const normalizedParams = new URLSearchParams();
@@ -999,8 +1263,8 @@ export const getListActionsUrl = (params?: ListActionsParams) => {
 export const listActions = async (
   params?: ListActionsParams,
   options?: RequestInit,
-): Promise<AuditAction[]> => {
-  return customFetch<AuditAction[]>(getListActionsUrl(params), {
+): Promise<AuditEvent[]> => {
+  return customFetch<AuditEvent[]>(getListActionsUrl(params), {
     ...options,
     method: "GET",
   });
@@ -1045,7 +1309,7 @@ export type ListActionsQueryResult = NonNullable<
 export type ListActionsQueryError = ErrorType<unknown>;
 
 /**
- * @summary List audit log entries
+ * @summary List audit events (alias for backward compatibility)
  */
 
 export function useListActions<
@@ -1072,7 +1336,282 @@ export function useListActions<
 }
 
 /**
- * @summary Get platform-wide statistics and counts
+ * @summary List workflow actions (maker-checker queue)
+ */
+export const getListWorkflowActionsUrl = (
+  params?: ListWorkflowActionsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/workflow-actions?${stringifiedParams}`
+    : `/api/workflow-actions`;
+};
+
+export const listWorkflowActions = async (
+  params?: ListWorkflowActionsParams,
+  options?: RequestInit,
+): Promise<WorkflowAction[]> => {
+  return customFetch<WorkflowAction[]>(getListWorkflowActionsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListWorkflowActionsQueryKey = (
+  params?: ListWorkflowActionsParams,
+) => {
+  return [`/api/workflow-actions`, ...(params ? [params] : [])] as const;
+};
+
+export const getListWorkflowActionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWorkflowActions>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListWorkflowActionsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listWorkflowActions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListWorkflowActionsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listWorkflowActions>>
+  > = ({ signal }) =>
+    listWorkflowActions(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listWorkflowActions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListWorkflowActionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWorkflowActions>>
+>;
+export type ListWorkflowActionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List workflow actions (maker-checker queue)
+ */
+
+export function useListWorkflowActions<
+  TData = Awaited<ReturnType<typeof listWorkflowActions>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListWorkflowActionsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listWorkflowActions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListWorkflowActionsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit a workflow action for review or immediate execution
+ */
+export const getCreateWorkflowActionUrl = () => {
+  return `/api/workflow-actions`;
+};
+
+export const createWorkflowAction = async (
+  createWorkflowActionBody: CreateWorkflowActionBody,
+  options?: RequestInit,
+): Promise<WorkflowAction> => {
+  return customFetch<WorkflowAction>(getCreateWorkflowActionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createWorkflowActionBody),
+  });
+};
+
+export const getCreateWorkflowActionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWorkflowAction>>,
+    TError,
+    { data: BodyType<CreateWorkflowActionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createWorkflowAction>>,
+  TError,
+  { data: BodyType<CreateWorkflowActionBody> },
+  TContext
+> => {
+  const mutationKey = ["createWorkflowAction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createWorkflowAction>>,
+    { data: BodyType<CreateWorkflowActionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createWorkflowAction(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateWorkflowActionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createWorkflowAction>>
+>;
+export type CreateWorkflowActionMutationBody =
+  BodyType<CreateWorkflowActionBody>;
+export type CreateWorkflowActionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a workflow action for review or immediate execution
+ */
+export const useCreateWorkflowAction = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWorkflowAction>>,
+    TError,
+    { data: BodyType<CreateWorkflowActionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createWorkflowAction>>,
+  TError,
+  { data: BodyType<CreateWorkflowActionBody> },
+  TContext
+> => {
+  return useMutation(getCreateWorkflowActionMutationOptions(options));
+};
+
+/**
+ * @summary Approve or reject a workflow action
+ */
+export const getReviewWorkflowActionUrl = (id: number) => {
+  return `/api/workflow-actions/${id}/review`;
+};
+
+export const reviewWorkflowAction = async (
+  id: number,
+  reviewWorkflowActionBody: ReviewWorkflowActionBody,
+  options?: RequestInit,
+): Promise<WorkflowAction> => {
+  return customFetch<WorkflowAction>(getReviewWorkflowActionUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reviewWorkflowActionBody),
+  });
+};
+
+export const getReviewWorkflowActionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewWorkflowAction>>,
+    TError,
+    { id: number; data: BodyType<ReviewWorkflowActionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewWorkflowAction>>,
+  TError,
+  { id: number; data: BodyType<ReviewWorkflowActionBody> },
+  TContext
+> => {
+  const mutationKey = ["reviewWorkflowAction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewWorkflowAction>>,
+    { id: number; data: BodyType<ReviewWorkflowActionBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reviewWorkflowAction(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewWorkflowActionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewWorkflowAction>>
+>;
+export type ReviewWorkflowActionMutationBody =
+  BodyType<ReviewWorkflowActionBody>;
+export type ReviewWorkflowActionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Approve or reject a workflow action
+ */
+export const useReviewWorkflowAction = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewWorkflowAction>>,
+    TError,
+    { id: number; data: BodyType<ReviewWorkflowActionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewWorkflowAction>>,
+  TError,
+  { id: number; data: BodyType<ReviewWorkflowActionBody> },
+  TContext
+> => {
+  return useMutation(getReviewWorkflowActionMutationOptions(options));
+};
+
+/**
+ * @summary Platform-wide statistics
  */
 export const getGetDashboardStatsUrl = () => {
   return `/api/dashboard/stats`;
@@ -1123,7 +1662,7 @@ export type GetDashboardStatsQueryResult = NonNullable<
 export type GetDashboardStatsQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get platform-wide statistics and counts
+ * @summary Platform-wide statistics
  */
 
 export function useGetDashboardStats<
@@ -1147,7 +1686,7 @@ export function useGetDashboardStats<
 }
 
 /**
- * @summary Get recent activity feed across all objects
+ * @summary Recent audit event feed
  */
 export const getGetRecentActivityUrl = (params?: GetRecentActivityParams) => {
   const normalizedParams = new URLSearchParams();
@@ -1168,8 +1707,8 @@ export const getGetRecentActivityUrl = (params?: GetRecentActivityParams) => {
 export const getRecentActivity = async (
   params?: GetRecentActivityParams,
   options?: RequestInit,
-): Promise<AuditAction[]> => {
-  return customFetch<AuditAction[]>(getGetRecentActivityUrl(params), {
+): Promise<AuditEvent[]> => {
+  return customFetch<AuditEvent[]>(getGetRecentActivityUrl(params), {
     ...options,
     method: "GET",
   });
@@ -1220,7 +1759,7 @@ export type GetRecentActivityQueryResult = NonNullable<
 export type GetRecentActivityQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get recent activity feed across all objects
+ * @summary Recent audit event feed
  */
 
 export function useGetRecentActivity<
@@ -1247,7 +1786,7 @@ export function useGetRecentActivity<
 }
 
 /**
- * @summary Get nodes and edges for the graph explorer
+ * @summary Nodes and edges for the graph explorer
  */
 export const getGetGraphDataUrl = (params?: GetGraphDataParams) => {
   const normalizedParams = new URLSearchParams();
@@ -1314,7 +1853,7 @@ export type GetGraphDataQueryResult = NonNullable<
 export type GetGraphDataQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get nodes and edges for the graph explorer
+ * @summary Nodes and edges for the graph explorer
  */
 
 export function useGetGraphData<
@@ -1341,7 +1880,7 @@ export function useGetGraphData<
 }
 
 /**
- * @summary Get risk summary and scoring across all objects
+ * @summary Risk summary and scoring
  */
 export const getGetRiskSummaryUrl = () => {
   return `/api/risks/summary`;
@@ -1392,7 +1931,7 @@ export type GetRiskSummaryQueryResult = NonNullable<
 export type GetRiskSummaryQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get risk summary and scoring across all objects
+ * @summary Risk summary and scoring
  */
 
 export function useGetRiskSummary<
@@ -1416,7 +1955,7 @@ export function useGetRiskSummary<
 }
 
 /**
- * @summary Detect operational bottlenecks — objects with highest link density or critical status
+ * @summary Operational bottleneck detection
  */
 export const getGetBottlenecksUrl = () => {
   return `/api/risks/bottlenecks`;
@@ -1467,7 +2006,7 @@ export type GetBottlenecksQueryResult = NonNullable<
 export type GetBottlenecksQueryError = ErrorType<unknown>;
 
 /**
- * @summary Detect operational bottlenecks — objects with highest link density or critical status
+ * @summary Operational bottleneck detection
  */
 
 export function useGetBottlenecks<
@@ -1491,7 +2030,7 @@ export function useGetBottlenecks<
 }
 
 /**
- * @summary Import objects from CSV data
+ * @summary Import objects from CSV
  */
 export const getImportCsvUrl = () => {
   return `/api/import/csv`;
@@ -1554,7 +2093,7 @@ export type ImportCsvMutationBody = BodyType<CsvImportBody>;
 export type ImportCsvMutationError = ErrorType<unknown>;
 
 /**
- * @summary Import objects from CSV data
+ * @summary Import objects from CSV
  */
 export const useImportCsv = <
   TError = ErrorType<unknown>,
@@ -1577,7 +2116,7 @@ export const useImportCsv = <
 };
 
 /**
- * @summary Seed the platform with demo manufacturing data
+ * @summary Seed comprehensive demo manufacturing data
  */
 export const getSeedDemoDataUrl = () => {
   return `/api/import/seed`;
@@ -1635,7 +2174,7 @@ export type SeedDemoDataMutationResult = NonNullable<
 export type SeedDemoDataMutationError = ErrorType<unknown>;
 
 /**
- * @summary Seed the platform with demo manufacturing data
+ * @summary Seed comprehensive demo manufacturing data
  */
 export const useSeedDemoData = <
   TError = ErrorType<unknown>,
@@ -1655,4 +2194,249 @@ export const useSeedDemoData = <
   TContext
 > => {
   return useMutation(getSeedDemoDataMutationOptions(options));
+};
+
+/**
+ * @summary List saved views
+ */
+export const getListSavedViewsUrl = () => {
+  return `/api/saved-views`;
+};
+
+export const listSavedViews = async (
+  options?: RequestInit,
+): Promise<SavedView[]> => {
+  return customFetch<SavedView[]>(getListSavedViewsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSavedViewsQueryKey = () => {
+  return [`/api/saved-views`] as const;
+};
+
+export const getListSavedViewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSavedViews>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSavedViews>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSavedViewsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSavedViews>>> = ({
+    signal,
+  }) => listSavedViews({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSavedViews>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSavedViewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSavedViews>>
+>;
+export type ListSavedViewsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List saved views
+ */
+
+export function useListSavedViews<
+  TData = Awaited<ReturnType<typeof listSavedViews>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSavedViews>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSavedViewsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a view configuration
+ */
+export const getCreateSavedViewUrl = () => {
+  return `/api/saved-views`;
+};
+
+export const createSavedView = async (
+  createSavedViewBody: CreateSavedViewBody,
+  options?: RequestInit,
+): Promise<SavedView> => {
+  return customFetch<SavedView>(getCreateSavedViewUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createSavedViewBody),
+  });
+};
+
+export const getCreateSavedViewMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSavedView>>,
+    TError,
+    { data: BodyType<CreateSavedViewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSavedView>>,
+  TError,
+  { data: BodyType<CreateSavedViewBody> },
+  TContext
+> => {
+  const mutationKey = ["createSavedView"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSavedView>>,
+    { data: BodyType<CreateSavedViewBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSavedView(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSavedViewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSavedView>>
+>;
+export type CreateSavedViewMutationBody = BodyType<CreateSavedViewBody>;
+export type CreateSavedViewMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save a view configuration
+ */
+export const useCreateSavedView = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSavedView>>,
+    TError,
+    { data: BodyType<CreateSavedViewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSavedView>>,
+  TError,
+  { data: BodyType<CreateSavedViewBody> },
+  TContext
+> => {
+  return useMutation(getCreateSavedViewMutationOptions(options));
+};
+
+/**
+ * @summary Delete a saved view
+ */
+export const getDeleteSavedViewUrl = (id: number) => {
+  return `/api/saved-views/${id}`;
+};
+
+export const deleteSavedView = async (
+  id: number,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getDeleteSavedViewUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSavedViewMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSavedView>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSavedView>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteSavedView"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSavedView>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteSavedView(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSavedViewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSavedView>>
+>;
+
+export type DeleteSavedViewMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a saved view
+ */
+export const useDeleteSavedView = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSavedView>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSavedView>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteSavedViewMutationOptions(options));
 };

@@ -1,132 +1,78 @@
 import { Router } from "express";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "../services/db";
+import { getAllLinkTypes, getLinkTypeById } from "../services/linkTypeService";
+import { getObjectTypeMap } from "../services/objectTypeService";
 
 const router = Router();
 
-export const LINK_TYPES = [
-  {
-    key: "contains",
-    label: "Contains",
-    description: "Hierarchical containment (facility contains work centers)",
-    fromTypes: ["facility"],
-    toTypes: ["work_center", "machine"],
-    directed: true,
-  },
-  {
-    key: "houses",
-    label: "Houses",
-    description: "Work center houses a machine",
-    fromTypes: ["work_center"],
-    toTypes: ["machine"],
-    directed: true,
-  },
-  {
-    key: "executes",
-    label: "Executes",
-    description: "Machine executes a process",
-    fromTypes: ["machine"],
-    toTypes: ["process"],
-    directed: true,
-  },
-  {
-    key: "produces",
-    label: "Produces",
-    description: "Process produces a part or output",
-    fromTypes: ["process"],
-    toTypes: ["part", "material"],
-    directed: true,
-  },
-  {
-    key: "consumes",
-    label: "Consumes",
-    description: "Process consumes a material",
-    fromTypes: ["process"],
-    toTypes: ["material"],
-    directed: true,
-  },
-  {
-    key: "supplied_by",
-    label: "Supplied By",
-    description: "Material or part is supplied by a vendor",
-    fromTypes: ["material", "part"],
-    toTypes: ["supplier"],
-    directed: true,
-  },
-  {
-    key: "ordered_by",
-    label: "Ordered By",
-    description: "Order placed by a customer",
-    fromTypes: ["order"],
-    toTypes: ["customer"],
-    directed: true,
-  },
-  {
-    key: "orders",
-    label: "Orders",
-    description: "Order requests a specific part",
-    fromTypes: ["order"],
-    toTypes: ["part"],
-    directed: true,
-  },
-  {
-    key: "affects",
-    label: "Affects",
-    description: "Risk or incident affects an operational object",
-    fromTypes: ["risk", "incident"],
-    toTypes: ["facility", "work_center", "machine", "process", "supplier", "order"],
-    directed: true,
-  },
-  {
-    key: "mitigated_by",
-    label: "Mitigated By",
-    description: "Risk is mitigated by a decision or action",
-    fromTypes: ["risk"],
-    toTypes: ["decision", "document"],
-    directed: true,
-  },
-  {
-    key: "governed_by",
-    label: "Governed By",
-    description: "Object governed by a document or specification",
-    fromTypes: ["process", "part", "machine"],
-    toTypes: ["document"],
-    directed: true,
-  },
-  {
-    key: "depends_on",
-    label: "Depends On",
-    description: "Process or order depends on another process or material",
-    fromTypes: ["process", "order", "part"],
-    toTypes: ["process", "material", "part", "supplier"],
-    directed: true,
-  },
-  {
-    key: "triggered",
-    label: "Triggered",
-    description: "Incident triggered by a risk or process failure",
-    fromTypes: ["incident"],
-    toTypes: ["risk", "process", "machine"],
-    directed: true,
-  },
-  {
-    key: "investigated_by",
-    label: "Investigated By",
-    description: "Incident investigated and resulting in a decision",
-    fromTypes: ["incident"],
-    toTypes: ["decision"],
-    directed: true,
-  },
-  {
-    key: "relates_to",
-    label: "Relates To",
-    description: "Generic relationship between any two objects",
-    fromTypes: [],
-    toTypes: [],
-    directed: false,
-  },
-];
+const CreateLinkTypeBody = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1).regex(/^[a-z0-9_]+$/),
+  description: z.string().optional(),
+  fromObjectTypeId: z.number().int().optional(),
+  toObjectTypeId: z.number().int().optional(),
+  cardinality: z.string().optional().default("many_to_many"),
+  isDirectional: z.boolean().optional().default(true),
+});
 
-router.get("/link-types", (req, res) => {
-  res.json(LINK_TYPES);
+const PatchLinkTypeBody = CreateLinkTypeBody.partial().omit({ slug: true });
+
+function enrichLinkType(
+  lt: typeof schema.linkTypesTable.$inferSelect,
+  typeMap: Map<number, typeof schema.objectTypesTable.$inferSelect>
+) {
+  return {
+    ...lt,
+    fromObjectTypeSlug: lt.fromObjectTypeId ? typeMap.get(lt.fromObjectTypeId)?.slug ?? null : null,
+    toObjectTypeSlug: lt.toObjectTypeId ? typeMap.get(lt.toObjectTypeId)?.slug ?? null : null,
+  };
+}
+
+router.get("/", async (req, res) => {
+  const [types, typeMap] = await Promise.all([getAllLinkTypes(), getObjectTypeMap()]);
+  res.json(types.map((lt) => enrichLinkType(lt, typeMap)));
+});
+
+router.get("/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+  const lt = await getLinkTypeById(id);
+  if (!lt) return res.status(404).json({ error: "Link type not found" });
+  const typeMap = await getObjectTypeMap();
+  res.json(enrichLinkType(lt, typeMap));
+});
+
+router.post("/", async (req, res) => {
+  const parsed = CreateLinkTypeBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const [created] = await db.insert(schema.linkTypesTable).values(parsed.data).returning();
+  res.status(201).json(created);
+});
+
+router.patch("/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+  const parsed = PatchLinkTypeBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const existing = await getLinkTypeById(id);
+  if (!existing) return res.status(404).json({ error: "Link type not found" });
+  const [updated] = await db
+    .update(schema.linkTypesTable)
+    .set({ ...parsed.data, updatedAt: new Date() })
+    .where(eq(schema.linkTypesTable.id, id))
+    .returning();
+  res.json(updated);
+});
+
+router.delete("/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+  const existing = await getLinkTypeById(id);
+  if (!existing) return res.status(404).json({ error: "Link type not found" });
+  await db.delete(schema.linkTypesTable).where(eq(schema.linkTypesTable.id, id));
+  res.json({ success: true, message: "Link type deleted" });
 });
 
 export default router;

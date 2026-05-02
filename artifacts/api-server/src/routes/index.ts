@@ -4,23 +4,50 @@ import objectTypesRouter from "./objectTypes";
 import linkTypesRouter from "./linkTypes";
 import objectsRouter from "./objects";
 import linksRouter from "./links";
-import actionsRouter from "./actions";
+import auditRouter, { workflowRouter, actionTypesRouter } from "./actions";
 import dashboardRouter from "./dashboard";
 import graphRouter from "./graph";
 import risksRouter from "./risks";
 import importRouter from "./importData";
+import ontologyRouter from "./ontology";
+import savedViewsRouter from "./savedViews";
 
 const router: IRouter = Router();
 
-router.use(healthRouter);
-router.use(objectTypesRouter);
-router.use(linkTypesRouter);
-router.use(objectsRouter);
-router.use(linksRouter);
-router.use(actionsRouter);
-router.use(dashboardRouter);
-router.use(graphRouter);
-router.use(risksRouter);
-router.use(importRouter);
+// Health
+router.use("/healthz", healthRouter);
+
+// Core ontology types (DB-backed)
+router.use("/object-types",  objectTypesRouter);
+router.use("/link-types",    linkTypesRouter);
+
+// Objects and Links
+router.use("/objects",  objectsRouter);
+router.use("/links",    linksRouter);
+
+// Audit + Workflow
+router.use("/audit-events",     auditRouter);
+router.use("/actions",          auditRouter);    // backward compat alias
+router.use("/action-types",     actionTypesRouter);
+router.use("/workflow-actions", workflowRouter);
+
+// Dashboard
+router.use("/dashboard", dashboardRouter);
+
+// Graph
+router.use("/graph",    graphRouter);
+
+// Risk intelligence
+router.use("/risks", risksRouter);
+router.use("/risk",  risksRouter);   // alias: /api/risk/findings, /api/risk/impact/:id
+
+// Ontology entity detail
+router.use("/ontology", ontologyRouter);
+
+// Import
+router.use("/import", importRouter);
+
+// Saved views
+router.use("/saved-views", savedViewsRouter);
 
 export default router;

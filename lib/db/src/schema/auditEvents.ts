@@ -7,7 +7,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 
 /**
  * audit_events — immutable record of every state change in the platform.
@@ -38,5 +37,3 @@ export const insertAuditEventSchema = createInsertSchema(auditEventsTable).omit(
 
 export const selectAuditEventSchema = createSelectSchema(auditEventsTable);
 
-export type InsertAuditEvent = z.infer<typeof insertAuditEventSchema>;
-export type SelectAuditEvent = typeof auditEventsTable.$inferSelect;

@@ -7,7 +7,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 
 /**
  * object_types — defines every category of operational entity in the ontology.
@@ -36,5 +35,3 @@ export const insertObjectTypeSchema = createInsertSchema(objectTypesTable).omit(
 
 export const selectObjectTypeSchema = createSelectSchema(objectTypesTable);
 
-export type InsertObjectType = z.infer<typeof insertObjectTypeSchema>;
-export type SelectObjectType = typeof objectTypesTable.$inferSelect;

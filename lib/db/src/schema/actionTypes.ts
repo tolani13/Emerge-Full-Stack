@@ -7,7 +7,6 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { z } from "zod/v4";
 import { objectTypesTable } from "./objectTypes";
 
 /**
@@ -38,5 +37,3 @@ export const insertActionTypeSchema = createInsertSchema(actionTypesTable).omit(
 
 export const selectActionTypeSchema = createSelectSchema(actionTypesTable);
 
-export type InsertActionType = z.infer<typeof insertActionTypeSchema>;
-export type SelectActionType = typeof actionTypesTable.$inferSelect;

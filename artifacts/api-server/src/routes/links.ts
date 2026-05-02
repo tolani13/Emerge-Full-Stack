@@ -1,155 +1,115 @@
 import { Router } from "express";
-import { eq, and, type SQL } from "drizzle-orm";
-import { db, linksTable, objectsTable, actionsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { db, schema } from "../services/db";
+import { listLinks, getLinkById, enrichLinks } from "../services/linkService";
+import { getLinkTypeSlugMap } from "../services/linkTypeService";
+import { updateLinkCount } from "../services/objectService";
+import { writeAuditEvent } from "../services/auditService";
 
 const router = Router();
 
-const listQuerySchema = z.object({
-  fromObjectId: z.coerce.number().optional(),
-  toObjectId: z.coerce.number().optional(),
-  linkType: z.string().optional(),
-});
-
-const createBodySchema = z.object({
+const CreateLinkBody = z.object({
   linkTypeKey: z.string().min(1),
-  fromObjectId: z.number(),
-  toObjectId: z.number(),
-  properties: z.record(z.string(), z.unknown()).default({}),
+  fromObjectId: z.number().int().positive(),
+  toObjectId: z.number().int().positive(),
+  description: z.string().optional(),
+  strength: z.number().int().min(0).max(100).optional().default(100),
+  confidenceScore: z.number().int().min(0).max(100).optional().default(100),
+  propertiesJson: z.record(z.unknown()).optional().default({}),
 });
 
-router.get("/links", async (req, res) => {
-  const parsed = listQuerySchema.safeParse(req.query);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid query parameters" });
-    return;
-  }
-  const { fromObjectId, toObjectId, linkType } = parsed.data;
-
-  const conditions: SQL[] = [];
-  if (fromObjectId !== undefined) conditions.push(eq(linksTable.fromObjectId, fromObjectId));
-  if (toObjectId !== undefined) conditions.push(eq(linksTable.toObjectId, toObjectId));
-  if (linkType) conditions.push(eq(linksTable.linkTypeKey, linkType));
-
-  const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-  const links = await db.select().from(linksTable).where(where).orderBy(linksTable.createdAt);
-
-  const objectIds = new Set([
-    ...links.map((l) => l.fromObjectId),
-    ...links.map((l) => l.toObjectId),
-  ]);
-
-  if (objectIds.size === 0) {
-    res.json([]);
-    return;
-  }
-
-  const idsArray = [...objectIds];
-  const { sql } = await import("drizzle-orm");
-  const objects = await db
-    .select()
-    .from(objectsTable)
-    .where(sql`${objectsTable.id} = ANY(${sql.raw(`ARRAY[${idsArray.join(",")}]`)})`);
-
-  const objectMap = new Map(objects.map((o) => [o.id, o]));
-
-  const linksWithObjects = links.map((l) => ({
-    ...l,
-    fromObject: objectMap.get(l.fromObjectId) ?? null,
-    toObject: objectMap.get(l.toObjectId) ?? null,
-  }));
-
-  res.json(linksWithObjects);
+const PatchLinkBody = z.object({
+  description: z.string().optional(),
+  strength: z.number().int().min(0).max(100).optional(),
+  confidenceScore: z.number().int().min(0).max(100).optional(),
+  propertiesJson: z.record(z.unknown()).optional(),
 });
 
-router.post("/links", async (req, res) => {
-  const parsed = createBodySchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid request body" });
-    return;
-  }
+// GET /api/links
+router.get("/", async (req, res) => {
+  const fromObjectId = req.query.fromObjectId ? parseInt(req.query.fromObjectId as string, 10) : undefined;
+  const toObjectId   = req.query.toObjectId   ? parseInt(req.query.toObjectId   as string, 10) : undefined;
+  const linkTypeId   = req.query.linkTypeId   ? parseInt(req.query.linkTypeId   as string, 10) : undefined;
+  const links = await listLinks({ fromObjectId, toObjectId, linkTypeId });
+  res.json(links);
+});
 
-  const { linkTypeKey, fromObjectId, toObjectId, properties } = parsed.data;
+// GET /api/links/:id
+router.get("/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+  const link = await getLinkById(id);
+  if (!link) return res.status(404).json({ error: "Link not found" });
+  res.json(link);
+});
 
-  const [fromObj, toObj] = await Promise.all([
-    db.select().from(objectsTable).where(eq(objectsTable.id, fromObjectId)).then((r) => r[0]),
-    db.select().from(objectsTable).where(eq(objectsTable.id, toObjectId)).then((r) => r[0]),
-  ]);
+// POST /api/links
+router.post("/", async (req, res) => {
+  const parsed = CreateLinkBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  if (!fromObj) {
-    res.status(400).json({ error: `Source object ${fromObjectId} not found` });
-    return;
-  }
-  if (!toObj) {
-    res.status(400).json({ error: `Target object ${toObjectId} not found` });
-    return;
-  }
+  const slugMap = await getLinkTypeSlugMap();
+  const linkType = slugMap.get(parsed.data.linkTypeKey);
+  if (!linkType) return res.status(400).json({ error: `Unknown link type: ${parsed.data.linkTypeKey}` });
 
-  const [link] = await db
-    .insert(linksTable)
-    .values({ linkTypeKey, fromObjectId, toObjectId, properties })
+  const { linkTypeKey, ...rest } = parsed.data;
+  const [row] = await db
+    .insert(schema.linksTable)
+    .values({ linkTypeId: linkType.id, ...rest })
     .returning();
 
-  const { sql } = await import("drizzle-orm");
-
   await Promise.all([
-    db.update(objectsTable)
-      .set({ linkCount: sql`${objectsTable.linkCount} + 1`, updatedAt: new Date() })
-      .where(eq(objectsTable.id, fromObjectId)),
-    db.update(objectsTable)
-      .set({ linkCount: sql`${objectsTable.linkCount} + 1`, updatedAt: new Date() })
-      .where(eq(objectsTable.id, toObjectId)),
-    db.insert(actionsTable).values({
-      actionType: "link",
-      objectId: fromObjectId,
-      objectName: fromObj.name,
-      objectType: fromObj.typeKey,
-      description: `Linked "${fromObj.name}" → "${toObj.name}" (${linkTypeKey})`,
-      actor: "user",
-      metadata: { linkId: link.id, linkTypeKey, toObjectId, toObjectName: toObj.name },
+    updateLinkCount(row.fromObjectId),
+    updateLinkCount(row.toObjectId),
+    writeAuditEvent({
+      eventType: "link.created",
+      summary: `Created ${linkType.name} link: obj ${row.fromObjectId} → obj ${row.toObjectId}`,
+      linkId: row.id,
     }),
   ]);
 
-  res.status(201).json({ ...link, fromObject: fromObj, toObject: toObj });
+  const enriched = await enrichLinks([row]);
+  res.status(201).json(enriched[0]);
 });
 
-router.delete("/links/:id", async (req, res) => {
+// PATCH /api/links/:id
+router.patch("/:id", async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  if (isNaN(id)) {
-    res.status(400).json({ error: "Invalid ID" });
-    return;
-  }
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
 
-  const [link] = await db.select().from(linksTable).where(eq(linksTable.id, id));
-  if (!link) {
-    res.status(404).json({ error: "Link not found" });
-    return;
-  }
+  const parsed = PatchLinkBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  const [fromObj, toObj] = await Promise.all([
-    db.select().from(objectsTable).where(eq(objectsTable.id, link.fromObjectId)).then((r) => r[0]),
-    db.select().from(objectsTable).where(eq(objectsTable.id, link.toObjectId)).then((r) => r[0]),
-  ]);
+  const existing = await getLinkById(id);
+  if (!existing) return res.status(404).json({ error: "Link not found" });
 
-  await db.delete(linksTable).where(eq(linksTable.id, id));
+  const [updated] = await db
+    .update(schema.linksTable)
+    .set({ ...parsed.data, updatedAt: new Date() })
+    .where(eq(schema.linksTable.id, id))
+    .returning();
 
-  const { sql } = await import("drizzle-orm");
+  const enriched = await enrichLinks([updated]);
+  res.json(enriched[0]);
+});
+
+// DELETE /api/links/:id
+router.delete("/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+
+  const existing = await getLinkById(id);
+  if (!existing) return res.status(404).json({ error: "Link not found" });
+
+  await db.delete(schema.linksTable).where(eq(schema.linksTable.id, id));
 
   await Promise.all([
-    db.update(objectsTable)
-      .set({ linkCount: sql`GREATEST(${objectsTable.linkCount} - 1, 0)`, updatedAt: new Date() })
-      .where(eq(objectsTable.id, link.fromObjectId)),
-    db.update(objectsTable)
-      .set({ linkCount: sql`GREATEST(${objectsTable.linkCount} - 1, 0)`, updatedAt: new Date() })
-      .where(eq(objectsTable.id, link.toObjectId)),
-    db.insert(actionsTable).values({
-      actionType: "unlink",
-      objectId: link.fromObjectId,
-      objectName: fromObj?.name ?? "Unknown",
-      objectType: fromObj?.typeKey ?? "unknown",
-      description: `Unlinked "${fromObj?.name}" → "${toObj?.name}" (${link.linkTypeKey})`,
-      actor: "user",
+    updateLinkCount(existing.fromObjectId),
+    updateLinkCount(existing.toObjectId),
+    writeAuditEvent({
+      eventType: "link.deleted",
+      summary: `Removed ${existing.linkTypeLabel} link: obj ${existing.fromObjectId} → obj ${existing.toObjectId}`,
     }),
   ]);
 
