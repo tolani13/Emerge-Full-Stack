@@ -527,6 +527,7 @@ export default function Graph() {
 
     nodesRef.current = visibleNodes.map((n, i) => ({
       ...n,
+      color: n.color ?? "#6B7280",
       x: cx + initR * Math.cos(i * angle) + (Math.random() - 0.5) * 20,
       y: cy + initR * Math.sin(i * angle) + (Math.random() - 0.5) * 20,
       vx: 0, vy: 0,

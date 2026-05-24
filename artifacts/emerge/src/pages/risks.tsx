@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import {
   useGetRiskFindings,
   useGetRiskImpact,
+  getGetRiskImpactQueryKey,
   useCreateWorkflowAction,
   useListActionTypes,
 } from "@workspace/api-client-react";
@@ -260,7 +261,7 @@ function ImpactDrawer({ finding, onClose }: { finding: Finding | null; onClose: 
   const objectId = finding?.objectId;
   const { data: impact, isLoading } = useGetRiskImpact(
     objectId!,
-    { query: { enabled: !!objectId } }
+    { query: { enabled: !!objectId, queryKey: getGetRiskImpactQueryKey(objectId!) } }
   );
   const { data: actionTypes } = useListActionTypes();
   const createAction = useCreateWorkflowAction();
@@ -276,10 +277,13 @@ function ImpactDrawer({ finding, onClose }: { finding: Finding | null; onClose: 
     try {
       await createAction.mutateAsync({
         data: {
-          actionTypeId: actionType.id,
-          objectId,
-          notes: `[Risk Finding] ${finding?.title}\n\nAction: ${actionLabel}\n\nTrigger: ${finding?.triggerReason}`,
-          priority: finding?.severity === "critical" ? "critical" : finding?.severity === "high" ? "high" : "medium",
+          actionTypeSlug: actionType.slug,
+          targetObjectId: objectId,
+          requestedBy: "operator",
+          payloadJson: {
+            notes: `[Risk Finding] ${finding?.title}\n\nAction: ${actionLabel}\n\nTrigger: ${finding?.triggerReason}`,
+            priority: finding?.severity === "critical" ? "critical" : finding?.severity === "high" ? "high" : "medium",
+          },
         },
       });
     } finally {

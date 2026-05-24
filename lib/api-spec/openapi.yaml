@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.2.0
-  description: Emergent Chaos Foundry — Industrial Ontology Operating System API
+  description: Emerge — manufacturing ontology workbench API
 servers:
   - url: /api
     description: Base API path
@@ -542,6 +542,14 @@ paths:
           in: query
           schema:
             type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: risk_only
+          in: query
+          schema:
+            type: boolean
         - name: rootObjectId
           in: query
           schema:
@@ -924,10 +932,8 @@ components:
           type: string
         status:
           type: string
-          enum: [active, inactive, blocked, warning, down, delayed, complete, draft, unknown]
         lifecycleState:
           type: string
-          enum: [proposed, approved, active, deprecated, archived]
         priority:
           type: string
         owner:
@@ -1060,11 +1066,9 @@ components:
           type: string
         status:
           type: string
-          enum: [active, inactive, blocked, warning, down, delayed, complete, draft, unknown]
           default: active
         lifecycleState:
           type: string
-          enum: [proposed, approved, active, deprecated, archived]
           default: active
         priority:
           type: string
@@ -1073,6 +1077,8 @@ components:
         location:
           type: string
         externalId:
+          type: string
+        sourceSystem:
           type: string
         propertiesJson:
           type: object
@@ -1083,6 +1089,16 @@ components:
           items:
             type: string
           default: []
+        riskScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 0
+        confidenceScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 100
       required: [typeKey, name]
 
     UpdateObjectBody:
@@ -1094,10 +1110,8 @@ components:
           type: string
         status:
           type: string
-          enum: [active, inactive, blocked, warning, down, delayed, complete, draft, unknown]
         lifecycleState:
           type: string
-          enum: [proposed, approved, active, deprecated, archived]
         priority:
           type: string
         owner:
@@ -1106,6 +1120,8 @@ components:
           type: string
         externalId:
           type: string
+        sourceSystem:
+          type: string
         propertiesJson:
           type: object
           additionalProperties: true
@@ -1113,6 +1129,14 @@ components:
           type: array
           items:
             type: string
+        riskScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        confidenceScore:
+          type: integer
+          minimum: 0
+          maximum: 100
 
     CreateLinkBody:
       type: object
@@ -1127,6 +1151,11 @@ components:
           type: string
         strength:
           type: integer
+          default: 100
+        confidenceScore:
+          type: integer
+          minimum: 0
+          maximum: 100
           default: 100
         propertiesJson:
           type: object

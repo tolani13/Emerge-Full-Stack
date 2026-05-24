@@ -59,7 +59,7 @@ function ObjectSearchSelect({
           className="flex items-center gap-2 h-8 px-3 rounded border border-border bg-background cursor-pointer hover:bg-muted/30 text-sm"
           onClick={() => setOpen(true)}
         >
-          <ObjectTypeBadge typeKey={selected.typeKey} typeLabel={selected.typeLabel} color={selected.typeColor} />
+          <ObjectTypeBadge typeKey={selected.typeKey} typeLabel={selected.typeLabel ?? undefined} color={selected.typeColor ?? undefined} />
           <span className="flex-1 truncate">{selected.name}</span>
           <X className="w-3 h-3 text-muted-foreground" onClick={(e) => { e.stopPropagation(); onSelect(0, "", ""); setQ(""); }} />
         </div>
@@ -82,7 +82,7 @@ function ObjectSearchSelect({
               className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 cursor-pointer text-xs"
               onMouseDown={() => { onSelect(obj.id, obj.name, obj.typeKey); setQ(""); setOpen(false); }}
             >
-              <ObjectTypeBadge typeKey={obj.typeKey} typeLabel={obj.typeLabel} color={obj.typeColor} />
+              <ObjectTypeBadge typeKey={obj.typeKey} typeLabel={obj.typeLabel ?? undefined} color={obj.typeColor ?? undefined} />
               <span className="flex-1 truncate font-medium">{obj.name}</span>
               <StatusBadge status={obj.status} />
             </div>
@@ -168,7 +168,7 @@ function CreateLinkDrawer({
   const handleSubmit = () => {
     if (!canSubmit) return;
     createMutation.mutate(
-      { data: { fromObjectId: fromId, toObjectId: toId, linkTypeKey, strength, confidenceScore: confidence, description: description || undefined, sourceSystem: description || undefined } },
+      { data: { fromObjectId: fromId, toObjectId: toId, linkTypeKey, strength, confidenceScore: confidence, description: description || undefined } },
       {
         onSuccess: () => {
           toast({ title: "Relationship created", description: `${fromName} → ${toName}` });

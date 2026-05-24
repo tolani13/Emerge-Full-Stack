@@ -1,6 +1,6 @@
-# DATA_MODEL.md — Emergent Chaos Foundry
+# Emerge Data Model
 
-Database: PostgreSQL. ORM: Drizzle. Schema defined in `lib/db/src/schema.ts`.
+Database: PostgreSQL. ORM: Drizzle. Schema modules live under `lib/db/src/schema/`.
 
 ---
 

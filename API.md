@@ -1,4 +1,4 @@
-# API.md — Emergent Chaos Foundry API Reference
+# Emerge API Reference
 
 Base path: `/api`
 

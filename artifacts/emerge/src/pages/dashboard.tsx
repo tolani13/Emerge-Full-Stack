@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import {
   useGetDashboardStats,
   getGetDashboardStatsQueryKey,
+  type DashboardStats,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,7 @@ import {
   Unlink,
 } from "lucide-react";
 
-function whatThisMeans(stats: NonNullable<ReturnType<typeof useGetDashboardStats>["data"]>) {
+function whatThisMeans(stats: DashboardStats) {
   const lines: string[] = [];
   if (stats.downObjects > 0)
     lines.push(`${stats.downObjects} machine${stats.downObjects > 1 ? "s" : ""} offline — production capacity is reduced until repaired.`);

@@ -1,188 +1,181 @@
-# Emergent Chaos Foundry
+# Emerge
 
-**Industrial Ontology OS for manufacturing operations.**
+Emerge is a full-stack work-in-progress exploring how an operations team could model a manufacturing business as a typed ontology: machines, orders, suppliers, materials, incidents, risks, decisions, workflow tasks, and audit events.
 
-Model every machine, order, supplier, risk, and relationship as a live knowledge graph. Detect failures, trace impact paths, govern decisions, and prepare for AI augmentation — all without spreadsheets or phone calls.
+Maintained by Polymathic Systems.
 
----
+The goal is not to present a finished SaaS product. The goal is to show a serious architecture direction: operational data as a graph, deterministic risk analysis, governed workflow actions, and an AI-ready context layer that keeps humans in control.
 
-## What it does
+![Emerge architecture overview](docs/assets/emerge-architecture.svg)
 
-- **Operational knowledge graph** — 21 entity types and 18 relationship types model your full production environment
-- **Live risk engine** — deterministic rule-based findings across 6 categories (blocked orders, machine downtime, supplier gaps, missing data, unresolved incidents, high-priority risks)
-- **Governance Center** — 19-rule ontology quality scanner detecting duplicates, incomplete records, stale decisions, topology gaps, and low-confidence data; tracks flags and cleanup proposals with full audit trail
-- **Workflow Studio** — configurable operational work queues that turn ontology objects, risk findings, governance flags, and actions into user-facing task inboxes; 8 pre-built templates, live runtime engine, full task lifecycle
-- **Governance layer** — typed workflow actions with maker-checker review and an append-only audit trail
-- **AI-ready layer** — 10 prompt templates, context builder, dry-run preview, and simulated outputs; zero external AI calls
-- **CSV pipeline** — import any entity or relationship from an ERP, MES, or CMMS CSV export
+## What This Project Demonstrates
 
-## Demo scenario
+- A PostgreSQL-backed ontology model for manufacturing operations
+- Typed operational objects and directed relationships
+- Deterministic risk findings from graph state
+- Governance scans for data-quality and topology issues
+- Workflow queues generated from live ontology state
+- Maker-checker style workflow actions
+- Append-only audit events for important changes
+- CSV import paths for entities and relationships
+- An AI-ready prompt/context layer that performs dry runs and simulated outputs without calling external AI services
+- A React interface for exploring graph state, risks, actions, governance flags, and workflow tasks
 
-The app ships with a complete **Apex Metal Works** scenario:
+## Demo Scenario
 
-- **Laser Cutter 1** is DOWN (servo fault) → blocks **PO-2001** → threatens **SO-1001** (Industrial Dust Systems Co., due in 6 days)
-- **DEC-001** — backup routing via Press Brake 2 — is pending approval
-- **Supplier gap** — Backup Steel Supplier exists but has no qualified material links
-- **Weld Cell 3** — quality warning, active QA hold on Reducer Assembly batch
-- **4 risk findings** (critical → medium), 1 open incident, 1 pending decision, 8 audit events
+The included seed scenario models a fictional manufacturing company, Apex Metal Works.
 
----
+Example operational chain:
 
-## Quick start
+```text
+Laser Cutter 1 is down
+  -> PO-2001 is blocked
+  -> SO-1001 is at risk
+  -> a backup-routing decision is waiting for review
+```
 
-### Prerequisites
+This lets the app demonstrate impact tracing, risk review, workflow action approval, audit history, and executive briefing generation from the same underlying graph.
 
-- Node.js 20+ with pnpm 9+
-- PostgreSQL 15+ (or the Replit built-in DB)
+## Current Status
 
-### 1. Install dependencies
+This repository is a portfolio/workbench project, not production software.
+
+Working areas:
+
+- Backend API and database schema
+- Demo data seed/reset
+- Ontology graph and entity registry
+- Risk review
+- Governance center
+- Workflow studio
+- Action center
+- Audit log
+- Intelligence lab dry-run flow
+
+Known current gaps:
+
+- Automated test coverage is still early and focused on public-readiness smoke checks.
+- Authentication/multi-user isolation is not implemented.
+- Graph performance has not been tuned for large production datasets.
+- AI integration is intentionally simulated; no external LLM calls are made.
+- CSV import is mostly insert/preview oriented, not a full ERP sync engine.
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, TypeScript, Wouter, TanStack Query |
+| UI | Tailwind CSS 4, Radix UI, shadcn-style components |
+| Backend | Node.js, Express 5, TypeScript |
+| Database | PostgreSQL, Drizzle ORM |
+| API Contract | OpenAPI + Orval-generated client/Zod types |
+| Build | pnpm workspaces |
+
+## Repository Structure
+
+```text
+artifacts/
+  api-server/       Express API
+  emerge/           React frontend
+lib/
+  api-spec/         OpenAPI contract
+  api-client-react/ Generated React Query client
+  api-zod/          Generated Zod schemas
+  db/               Drizzle schema and database client
+scripts/            Utility scripts
+```
+
+## Running Locally
+
+Prerequisites:
+
+- Node.js 20+
+- pnpm 9+
+- PostgreSQL 15+
+
+Install dependencies:
 
 ```bash
 pnpm install
 ```
 
-### 2. Set environment variables
+Set environment variables:
 
 ```bash
-DATABASE_URL=postgresql://user:password@host:5432/dbname
-PORT=8080          # API server port
+DATABASE_URL=<postgres connection string>
+PORT=8080
 ```
 
-### 3. Run database migrations
+Push the database schema:
 
 ```bash
-pnpm --filter @workspace/api-server run db:push
+pnpm run db:push
 ```
 
-### 4. Start the servers
-
-**API server** (port 8080):
-```bash
-pnpm --filter @workspace/api-server run dev
-```
-
-**Frontend** (port auto-assigned):
-```bash
-pnpm --filter @workspace/emerge run dev
-```
-
-### 5. Load the demo scenario
+Start the API:
 
 ```bash
-curl -X POST localhost:8080/api/import/seed
+pnpm run dev:api
 ```
 
-Or use the **Reset Demo** button on the **Data Pipeline Center** page.
+Start the frontend in another terminal:
 
----
-
-## Project structure
-
-```
-artifacts/
-  api-server/         Express 5 + Drizzle ORM backend
-  emerge/             React 19 + Vite + Tailwind CSS frontend
-lib/
-  api-spec/           OpenAPI 3.1 spec (source of truth for types)
-  api-client-react/   Generated TanStack Query hooks (from Orval)
-  api-zod/            Generated Zod validators (from Orval)
-  db/                 Drizzle schema, migrations
-scripts/              Utility scripts
+```bash
+pnpm run dev:web
 ```
 
-## Architecture
+Load/reset the demo scenario:
 
-| Layer | Tech |
-|---|---|
-| Frontend | React 19, Vite, Wouter, TanStack Query, Tailwind CSS 4, Radix UI, Shadcn |
-| API | Express 5, Zod, Pino |
-| ORM | Drizzle ORM |
-| Database | PostgreSQL 15 |
-| API contract | OpenAPI 3.1 → Orval codegen |
-| Graph | Custom force-simulation SVG (no D3 dependency) |
-| Risk engine | Deterministic rule functions, zero ML |
-| AI layer | Prompt templates + context builder; zero external API calls |
-
----
-
-## Pages
-
-| Path | Page |
-|---|---|
-| `/` | Command Dashboard |
-| `/graph` | Ontology Graph (force-simulation) |
-| `/entities` | Entity Registry |
-| `/entities/:id` | Entity Detail |
-| `/explorer` | Object Explorer (search, filter, compare, export) |
-| `/governance` | Governance Center (scan, flags, proposals) |
-| `/workflow-studio` | Workflow Studio (operational task queues) |
-| `/relationships` | Relationship Manager |
-| `/pipeline` | Data Pipeline Center (CSV import + demo reset) |
-| `/risks` | Risk Review (12 findings across 6 categories) |
-| `/actions` | Action Center (maker-checker workflow) |
-| `/briefing` | Executive Briefing (live narrative) |
-| `/audit` | Audit Log |
-| `/intelligence` | Ontology Intelligence Lab |
-| `/settings` | Settings |
-| `/about` | About & Concepts |
-
----
-
-## Key API routes
-
-```
-GET  /api/dashboard/stats          Dashboard KPIs
-GET  /api/graph/data               Full graph (nodes + edges)
-GET  /api/objects                  Entity list (filterable)
-GET  /api/objects/:id              Entity detail
-GET  /api/links                    Relationship list
-GET  /api/risks/findings           Risk findings (rule-based)
-GET  /api/briefing                 Executive briefing narrative
-GET  /api/workflow-actions         Workflow action queue
-POST /api/workflow-actions/:id/review   Approve or reject action
-GET  /api/audit-events             Immutable audit trail
-GET  /api/explorer/search           Advanced multi-filter object search
-GET  /api/explorer/summary         Aggregate stats for filtered result set
-POST /api/explorer/compare         Side-by-side object comparison
-GET  /api/explorer/filter-options  Available filter values (types, owners, locations)
-GET  /api/governance/summary       Aggregate governance health metrics
-GET  /api/governance/flags         Filtered flag list (severity/category/status/type)
-GET  /api/governance/flags/:id     Flag detail with audit events
-POST /api/governance/scan          Run idempotent 19-rule quality scan
-POST /api/governance/flags/:id/review      Mark flag reviewed
-POST /api/governance/flags/:id/snooze      Snooze flag N days
-POST /api/governance/flags/:id/dismiss     Dismiss flag
-POST /api/governance/flags/:id/resolve     Resolve flag
-POST /api/governance/flags/:id/assign-owner  Assign owner to flag
-GET  /api/governance/proposals     Cleanup proposal list
-POST /api/governance/proposals     Create cleanup proposal with flag bundle
-PATCH /api/governance/proposals/:id  Update proposal status (approve/reject/complete)
-GET  /api/workflows                 List all workflow definitions (auto-seeds 8 templates)
-POST /api/workflows                 Create a new workflow definition
-GET  /api/workflows/:id             Workflow detail with recent tasks
-PATCH /api/workflows/:id            Update workflow (name/filter/status/owner)
-POST /api/workflows/:id/run         Run workflow — generate deduped tasks from live data
-GET  /api/workflows/:id/tasks       Tasks for a specific workflow
-GET  /api/workflow-tasks            Task inbox (filterable by severity/status/source/owner)
-PATCH /api/workflow-tasks/:id       Update task (status, owner, dueDate)
-POST /api/workflow-tasks/:id/complete  Mark task completed
-POST /api/workflow-tasks/:id/dismiss   Dismiss task
-GET  /api/workflow-tasks/summary    Inbox summary metrics (open/inProgress/severity/source)
-GET  /api/intelligence/templates   Prompt template registry
-GET  /api/intelligence/context/:id Context assembly for entity
-POST /api/intelligence/preview     Dry-run prompt preview
-GET  /api/intelligence/simulate/:objectId/:templateId  Simulated output
-POST /api/import/seed              Reset demo scenario
-POST /api/import/entities          CSV entity import (preview or commit)
-POST /api/import/relationships     CSV relationship import
+```bash
+curl -X POST http://localhost:8080/api/import/seed
 ```
 
-Full reference: see `API.md`.
+## Demo Walkthrough
 
----
+After loading the seed data:
 
-## Resetting the demo
+1. Open the Command Dashboard to see the current operating picture.
+2. Open Ontology Graph to inspect how machines, orders, customers, risks, and decisions connect.
+3. Open Risk Review and inspect the blocked-order or machine-downtime finding.
+4. Open Action Center to review the pending backup-routing decision.
+5. Open Audit Log to confirm the state changes are traceable.
+6. Open Intelligence Lab to preview the AI-ready context layer without calling an external model.
 
-Any time during a demo, navigate to **Data Pipeline Center** → click **Reset Demo** (header) or **Reset to Demo Scenario** (Overview tab). This wipes all data and reloads the full Apex Metal Works scenario in ~300ms.
+## Useful Commands
 
-See `DEMO_SCRIPT.md` for 3-minute, 7-minute, and 15-minute demo walkthroughs.
+```bash
+pnpm run typecheck
+pnpm run build
+pnpm test
+```
+
+`pnpm run typecheck` is expected to pass. `pnpm test` runs the public-readiness smoke tests and any package-level tests that are added later.
+
+## Design Notes
+
+Emerge is built around a few core ideas:
+
+- Operational objects should be typed and queryable.
+- Relationships should be first-class records, not implicit joins.
+- Risk findings should be deterministic and explainable.
+- Workflow tasks should be generated from real operational state.
+- AI should read governed context and produce proposals, not directly mutate production state.
+- Audit history should be part of the product model, not an afterthought.
+
+## Why This Exists
+
+This project is an exploration of ontology-driven operational software: the kind of system that can answer “what changed, what does it affect, who owns the response, and what decision is waiting?” without relying on spreadsheets, chat threads, or tribal knowledge.
+
+It is unfinished, but it is intentionally unfinished in public: the architecture, tradeoffs, and next steps are visible.
+
+## Next Improvements
+
+- Add deeper tests for risk rules, governance scans, workflow generation, and audit writes
+- Add auth for non-demo deployments
+- Improve graph performance for larger datasets
+- Add screenshots and a short demo video
+- Add CI once checks are consistently green
+
+## License
+
+MIT

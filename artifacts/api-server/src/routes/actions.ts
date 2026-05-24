@@ -175,7 +175,7 @@ workflowRouter.post("/", async (req, res) => {
     actionTypeSlug: actionType.slug,
     requiresReview: actionType.requiresReview,
     targetObjectName: targetObj.name,
-    targetObjectType: targetObj.objectTypeSlug,
+    targetObjectType: targetObj.typeKey,
   });
 });
 
@@ -336,14 +336,14 @@ async function executeActionBehavior(
       const supplier = await getObjectById(supplierObjectId);
       if (!supplier) throw new Error("Supplier object not found");
       const [suppliesLinkType] = await db.select().from(schema.linkTypesTable)
-        .where(eq(schema.linkTypesTable.slug, "supplies_to"));
-      if (!suppliesLinkType) throw new Error("Link type 'supplies_to' not found");
+        .where(eq(schema.linkTypesTable.slug, "supplies"));
+      if (!suppliesLinkType) throw new Error("Link type 'supplies' not found");
       const [newLink] = await db.insert(schema.linksTable).values({
         linkTypeId: suppliesLinkType.id,
         fromObjectId: supplierObjectId,
         toObjectId: targetObjectId,
-        confidence: 90,
-        createdBy: requestedBy,
+        confidenceScore: 90,
+        sourceSystem: "workflow_action",
       }).returning();
       await writeAuditEvent({
         eventType: "link.created",
@@ -377,7 +377,7 @@ async function executeActionBehavior(
         .set({ lifecycleState: "archived", updatedAt: new Date() })
         .where(eq(schema.objectsTable.id, targetObjectId));
       resultJson = { previousLifecycleState: prev, newLifecycleState: "archived" };
-      auditSummary = `Object ARCHIVED: "${before.name}" (${before.objectTypeSlug}) — record preserved`;
+      auditSummary = `Object ARCHIVED: "${before.name}" (${before.typeKey}) — record preserved`;
       break;
     }
 

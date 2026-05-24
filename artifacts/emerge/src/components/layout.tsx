@@ -62,8 +62,8 @@ export function Layout({ children }: LayoutProps) {
             <Hexagon className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold tracking-[0.12em] text-primary font-mono uppercase leading-none">Emergent Chaos</div>
-            <div className="text-[9px] tracking-widest text-muted-foreground font-mono uppercase mt-0.5">Foundry v0.2</div>
+            <div className="text-[11px] font-bold tracking-[0.12em] text-primary font-mono uppercase leading-none">Emerge</div>
+            <div className="text-[9px] tracking-widest text-muted-foreground font-mono uppercase mt-0.5">Workbench v0.2</div>
           </div>
         </div>
 
@@ -113,7 +113,7 @@ export function Layout({ children }: LayoutProps) {
         <header className="h-13 border-b border-border bg-card/30 backdrop-blur-sm flex items-center gap-4 px-5 sticky top-0 z-10">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground/60">
-              {current?.label ?? "Foundry"}
+              {current?.label ?? "Emerge"}
             </span>
           </div>
           <div className="flex-1" />

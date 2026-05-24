@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">Emerge architecture overview</title>
+  <desc id="desc">Frontend, API, generated contract, database, and deterministic service layers for Emerge.</desc>
+  <rect width="1280" height="720" fill="#0b1020"/>
+  <defs>
+    <linearGradient id="panel" x1="0" x2="1">
+      <stop stop-color="#111827"/>
+      <stop offset="1" stop-color="#172033"/>
+    </linearGradient>
+    <style>
+      .title{font:700 40px Inter,Segoe UI,sans-serif;fill:#f8fafc}
+      .sub{font:500 17px Inter,Segoe UI,sans-serif;fill:#94a3b8}
+      .box{fill:url(#panel);stroke:#334155;stroke-width:2;rx:8}
+      .boxTitle{font:700 22px Inter,Segoe UI,sans-serif;fill:#e2e8f0}
+      .item{font:500 16px Inter,Segoe UI,sans-serif;fill:#cbd5e1}
+      .small{font:600 14px JetBrains Mono,Consolas,monospace;fill:#38bdf8}
+      .arrow{stroke:#64748b;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M2,2 L10,6 L2,10 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <text x="64" y="76" class="title">Emerge</text>
+  <text x="64" y="110" class="sub">Manufacturing ontology workbench: graph state, deterministic risk, workflow review, audit history.</text>
+
+  <rect x="64" y="170" width="270" height="170" class="box"/>
+  <text x="92" y="216" class="boxTitle">React Workbench</text>
+  <text x="92" y="252" class="item">Command dashboard</text>
+  <text x="92" y="280" class="item">Ontology graph</text>
+  <text x="92" y="308" class="item">Risk / governance / workflow</text>
+
+  <rect x="505" y="150" width="270" height="210" class="box"/>
+  <text x="533" y="196" class="boxTitle">Express API</text>
+  <text x="533" y="232" class="item">Objects and links</text>
+  <text x="533" y="260" class="item">Import and seed routes</text>
+  <text x="533" y="288" class="item">Action review routes</text>
+  <text x="533" y="322" class="small">OpenAPI is source of truth</text>
+
+  <rect x="946" y="170" width="270" height="170" class="box"/>
+  <text x="974" y="216" class="boxTitle">PostgreSQL</text>
+  <text x="974" y="252" class="item">Typed ontology tables</text>
+  <text x="974" y="280" class="item">Relationships</text>
+  <text x="974" y="308" class="item">Audit and workflow state</text>
+
+  <rect x="254" y="450" width="250" height="150" class="box"/>
+  <text x="282" y="496" class="boxTitle">Generated Client</text>
+  <text x="282" y="532" class="item">React Query hooks</text>
+  <text x="282" y="560" class="item">Zod schemas</text>
+
+  <rect x="610" y="450" width="360" height="150" class="box"/>
+  <text x="638" y="496" class="boxTitle">Deterministic Services</text>
+  <text x="638" y="532" class="item">Risk findings, governance scans</text>
+  <text x="638" y="560" class="item">Workflow generation, audit writes</text>
+
+  <path d="M334 255 H505" class="arrow"/>
+  <path d="M775 255 H946" class="arrow"/>
+  <path d="M640 360 V450" class="arrow"/>
+  <path d="M505 525 H334 V340" class="arrow"/>
+  <path d="M790 450 V360" class="arrow"/>
+</svg>

@@ -481,7 +481,7 @@ router.get("/context/:objectId", async (req, res) => {
       eventType: e.eventType,
       summary: e.summary,
       createdAt: e.createdAt,
-      performedBy: e.performedBy,
+      performedBy: e.actor,
     })),
     impactPath,
     assembledAt: new Date().toISOString(),

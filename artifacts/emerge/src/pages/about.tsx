@@ -53,8 +53,8 @@ export default function About() {
   return (
     <div className="space-y-8">
       <SectionHeader
-        title="About Emergent Chaos Foundry"
-        subtitle="Industrial Ontology Operating System — v0.2.0"
+        title="About Emerge"
+        subtitle="Manufacturing ontology workbench — v0.2.0"
       />
 
       <Card className="border-primary/20 bg-primary/5">
@@ -66,10 +66,10 @@ export default function About() {
             <div className="space-y-2">
               <p className="font-semibold text-foreground">What is this?</p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Emergent Chaos Foundry is an ontology-inspired manufacturing intelligence platform. It models your operational environment as a knowledge graph: real entities, real relationships, real state. The system ingests operational data, computes risk exposure, detects dependency gaps, and surfaces actionable intelligence — without hallucination, without an AI black box, without Palantir.
+                Emerge is an ontology-inspired manufacturing intelligence workbench. It models an operational environment as a knowledge graph: real entities, real relationships, real state. The system ingests operational data, computes risk exposure, detects dependency gaps, and surfaces actionable intelligence without hallucination or an AI black box.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                This is not Palantir. It does not claim compatibility with, endorsement by, or equivalence to Palantir Foundry or any Palantir product. It is an independent, open-model intelligence platform for manufacturing operations teams who need visibility without vendor lock-in.
+                This is an independent portfolio/workbench project. It is meant to make the architecture and tradeoffs visible, not to claim production readiness or compatibility with any vendor platform.
               </p>
             </div>
           </div>

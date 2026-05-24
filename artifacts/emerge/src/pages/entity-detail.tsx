@@ -80,7 +80,7 @@ function LinkCard({
   link: {
     id: number;
     linkTypeKey: string;
-    linkTypeLabel: string;
+    linkTypeLabel?: string;
     fromObjectId: number;
     toObjectId: number;
     description?: string | null;
@@ -108,7 +108,7 @@ function LinkCard({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5 flex-wrap">
           <Badge variant="outline" className={`font-mono text-[9px] uppercase shrink-0 ${direction === "inbound" ? "text-blue-400 border-blue-500/30" : "text-violet-400 border-violet-500/30"}`}>
-            {link.linkTypeLabel}
+            {link.linkTypeLabel ?? link.linkTypeKey}
           </Badge>
           {link.description && (
             <span className="text-[10px] text-muted-foreground truncate">{link.description}</span>
@@ -177,7 +177,7 @@ export default function EntityDetail() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [actionTypeId, setActionTypeId] = useState<string>("");
+  const [actionTypeSlug, setActionTypeSlug] = useState<string>("");
   const [requestingAction, setRequestingAction] = useState(false);
 
   const { data: entity, isLoading } = useGetObject(id, {
@@ -202,14 +202,14 @@ export default function EntityDetail() {
   };
 
   const handleCreateAction = () => {
-    if (!actionTypeId) return;
+    if (!actionTypeSlug) return;
     setRequestingAction(true);
     createActionMutation.mutate(
-      { data: { actionTypeId: Number(actionTypeId), requestedBy: "operator", targetObjectId: id } },
+      { data: { actionTypeSlug, requestedBy: "operator", targetObjectId: id } },
       {
         onSuccess: () => {
           toast({ title: "Workflow action created", description: "Pending approval in Action Center." });
-          setActionTypeId("");
+          setActionTypeSlug("");
           queryClient.invalidateQueries();
           setRequestingAction(false);
         },
@@ -539,13 +539,13 @@ export default function EntityDetail() {
                 <p className="text-xs text-muted-foreground">No action types configured.</p>
               ) : (
                 <>
-                  <Select value={actionTypeId} onValueChange={setActionTypeId}>
+                  <Select value={actionTypeSlug} onValueChange={setActionTypeSlug}>
                     <SelectTrigger className="h-8 text-xs w-full">
                       <SelectValue placeholder="Select action type…" />
                     </SelectTrigger>
                     <SelectContent>
                       {actionTypes.map((at) => (
-                        <SelectItem key={at.id} value={String(at.id)} className="text-xs">
+                        <SelectItem key={at.slug} value={at.slug} className="text-xs">
                           <div>
                             <span>{at.name}</span>
                             {at.requiresReview && (
@@ -559,7 +559,7 @@ export default function EntityDetail() {
                   <Button
                     size="sm"
                     className="w-full font-mono"
-                    disabled={!actionTypeId || requestingAction}
+                    disabled={!actionTypeSlug || requestingAction}
                     onClick={handleCreateAction}
                   >
                     {requestingAction ? "Creating…" : "Create Workflow Action"}

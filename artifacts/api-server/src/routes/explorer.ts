@@ -285,9 +285,9 @@ router.post("/compare", async (req, res) => {
       const inbound = links.filter((l) => l.toObjectId === obj.id);
       const outbound = links.filter((l) => l.fromObjectId === obj.id);
 
-      const linkedRisks = allFindings.findings?.filter(
-        (f) => f.affectedObjectId === obj.id
-      ) ?? [];
+      const linkedRisks = allFindings.filter(
+        (f) => f.objectId === obj.id || f.affectedObjectIds.includes(obj.id)
+      );
 
       const auditRows = await db
         .select()
